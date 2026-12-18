@@ -1,0 +1,20 @@
+--- a/core/src/tools/handlers/view_image_spec.rs
++++ b/core/src/tools/handlers/view_image_spec.rs
+@@ -16,7 +16,7 @@
+ pub fn create_view_image_tool(options: ViewImageToolOptions) -> ToolSpec {
+     let mut properties = BTreeMap::from([(
+         "path".to_string(),
+-        JsonSchema::string(Some("Local filesystem path to an image file.".to_string())),
++        JsonSchema::string(Some("Local image path or exact codex-history:// reference from a compressed preview in this chat.".to_string())),
+     )]);
+     if options.can_request_original_image_detail && !options.unified_image_budget {
+         properties.insert(
+@@ -38,7 +38,7 @@
+ 
+     ToolSpec::Function(ResponsesApiTool {
+         name: VIEW_IMAGE_TOOL_NAME.to_string(),
+-        description: "View a local image file from the filesystem when visual inspection is needed. Use this for images already available on disk."
++        description: "View a local image file. For a compressed history preview, use its exact reference as path only when the task needs details missing from the preview. Each lookup resends that image at the detail available in the chat."
+             .to_string(),
+         strict: false,
+         defer_loading: None,

@@ -1,0 +1,47 @@
+--- a/core/src/tools/handlers/view_image.rs
++++ b/core/src/tools/handlers/view_image.rs
+@@ -143,6 +143,44 @@
+         };
+ 
+         let turn_environment = selected_executor(&environments, &step_context.environments)?;
++        // The preview marker identifies an image already present in this thread.
++        // Never turn a missing or malformed reference into a filesystem lookup.
++        if path.starts_with("codex-history:") {
++            let thread = session.thread_id.to_string();
++            let history = session.clone_history().await;
++            let image_url = tokio::task::spawn_blocking(move || {
++                crate::client::replay_images::history_original(&thread, &path, history.raw_items())
++            })
++            .await
++            .ok()
++            .flatten()
++            .ok_or_else(|| FunctionCallError::RespondToModel(
++                "That image reference is unavailable in the current chat. Use the visible preview if sufficient. If details matter, request the source image instead of guessing or retrying the reference.".to_string(),
++            ))?;
++            let image_detail = if self.options.unified_image_budget
++                || can_request_original_image_detail(&step_context.settings.model_info)
++            {
++                ImageDetail::Original
++            } else {
++                DEFAULT_IMAGE_DETAIL
++            };
++            // This URL has already passed the active history's image preparation.
++            // Preserve the usual safe-decoder validation and tool output handling.
++            let mode = ImagePreparationMode::for_model(
++                &turn.config.features,
++                &step_context.settings.model_info,
++            );
++            if mode.decoder == PromptImageDecoder::Sanitizer {
++                resize_image(&image_url, &mut Some(image_detail), mode).map_err(|_| {
++                    FunctionCallError::RespondToModel(VIEW_IMAGE_INVALID_MESSAGE.to_string())
++                })?;
++            }
++            return Ok(boxed_tool_output(ViewImageOutput {
++                image_url,
++                image_detail,
++                unified_image_budget: self.options.unified_image_budget,
++            }));
++        }
+         let path_uri = turn_environment.cwd().join(&path).map_err(|err| {
+             FunctionCallError::RespondToModel(format!(
+                 "unable to resolve image path `{path}` against environment cwd `{}`: {err}",

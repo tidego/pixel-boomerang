@@ -1,0 +1,71 @@
+--- a/core/src/client.rs
++++ b/core/src/client.rs
+@@ -33,4 +33,5 @@
+ 
++pub(crate) mod replay_images;
+ mod response_delivery;
+ #[path = "client_tool_metadata.rs"]
+ mod tool_metadata;
+@@ -1492,6 +1493,24 @@
+         Ok(())
+     }
+ 
++    // Never transform safety review, memory, or non-interactive auxiliary inputs.
++    fn replay_image_budget(&self, metadata: &CodexResponsesMetadata) -> Option<usize> {
++        if metadata.guardian_replay_tool.is_some()
++            || crate::guardian::is_basic_session_source(&self.state.session_source)
++            || !matches!(
++                metadata.request_kind,
++                Some(
++                    CodexResponsesRequestKind::Turn
++                        | CodexResponsesRequestKind::Prewarm
++                        | CodexResponsesRequestKind::Compaction(_)
++                )
++            )
++        {
++            return None;
++        }
++        replay_images::configured_budget()
++    }
++
+     fn prepare_response_items_for_request(&self, input: &mut [ResponseItem]) {
+         for item in input {
+             // A provider can echo a bare reserved prefix or return an opaque ID.
+@@ -2380,6 +2399,13 @@
+             );
+             let inference_trace_attempt = inference_trace.start_attempt();
+             inference_trace_attempt.add_request_headers(&mut options.extra_headers);
++            // User-visible history stays untouched. HTTP owns this transport copy.
++            if let Some(budget) = self.client.replay_image_budget(responses_metadata)
++                && let Some(copy) =
++                    replay_images::wire_copy(&request.input, budget, "http", &thread_id).await
++            {
++                request.input = copy;
++            }
+             if let Some(input) = tool_metadata::bounded_input(&request, &request.input) {
+                 if let Some(recorder) = &self.client.executed_tool_calls {
+                     recorder.invalidate_wire_inventory_loss(&request.input, &input);
+@@ -2759,6 +2785,23 @@
+             );
+             let mut ws_request = ResponsesWsRequest::ResponseCreate(ws_payload);
+             stamp_ws_stream_request_start_ms(&mut ws_request);
++            let ResponsesWsRequest::ResponseCreate(payload) = &ws_request;
++            // Choose incremental vs full before reducing historical media. The
++            // continuation baseline below must retain byte-identical originals.
++            // A connection-only startup prewarm has a response ID but can leave the
++            // entire restored history in the first incremental frame.
++            let replay_copy = if (payload.previous_response_id.is_none()
++                || previous_response_id_from_untraced_warmup)
++                && let Some(budget) = self.client.replay_image_budget(responses_metadata)
++            {
++                replay_images::wire_copy(payload.input, budget, "websocket", &thread_id).await
++            } else {
++                None
++            };
++            if let Some(input) = replay_copy.as_deref() {
++                let ResponsesWsRequest::ResponseCreate(payload) = &mut ws_request;
++                payload.input = input;
++            }
+             let ResponsesWsRequest::ResponseCreate(payload) = &ws_request;
+             let bounded_input = tool_metadata::bounded_input(&ws_request, payload.input);
+             if let Some(input) = bounded_input.as_deref() {

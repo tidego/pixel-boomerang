@@ -1,0 +1,26 @@
+--- a/cli/src/main.rs
++++ b/cli/src/main.rs
+@@ -851,4 +851,23 @@
+     };
+     if !status.success() {
+         anyhow::bail!("`{cmd_str}` failed with status {status}");
+     }
++    // The terminal UI and the update subcommand both arrive here after npm succeeds.
++    // Restrict the opt-in hook to this project's side-by-side runtime layout.
++    #[cfg(target_os = "macos")]
++    if action == UpdateAction::NpmGlobalLatest
++        && std::env::var("CODEX_MEDIA_AUTO_PATCH").as_deref() != Ok("0")
++        && std::env::var("CODEX_HISTORY_IMAGE_KIB").as_deref() != Ok("0")
++        && let Ok(exe) = std::env::current_exe()
++        && let Some(root) = exe.ancestors().nth(4)
++        && exe == root.join("runtime").join(env!("CARGO_PKG_VERSION")).join("bin/codex")
++        && root.join(".state/auto").is_file()
++    {
++        let _ = std::process::Command::new(root.join("boomerang"))
++            .arg("_updated")
++            .current_dir("/")
++            .stdin(std::process::Stdio::null())
++            .stdout(std::process::Stdio::null())
++            .stderr(std::process::Stdio::null())
++            .status();
++    }

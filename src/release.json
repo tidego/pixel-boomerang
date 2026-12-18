@@ -1,0 +1,27 @@
+{
+  "version": "0.178.0",
+  "commit": "1009efd55b938f3e7c7e04d2ca19e4e54b2d389d",
+  "source_sha256": "44a68c4466567396139c47c29b8e7f254f19eaf442e989246f3d06396720410a",
+  "lock_archive": "36e1adf6ba35ee50381d56def10acd6dde6973f5588113a51bc0429c10c9abf9",
+  "lock_resolved": "395e360aff0651de86485acafed48038c2a94961a1050db88e04d32ae3db6197",
+  "patches": {
+    "core/src/client.rs": [
+      "78672ea7086b316dce7ae7b4d5af25376ebd2af0fe9cd86adfd76a40a79a55f6",
+      "82b5b4a71214ab613fc8c1dd3c433f341980a53650663aca50c66ec204d37161"
+    ],
+    "core/src/tools/handlers/view_image.rs": [
+      "ed2beb7d809b8cd4f96b6ee081188c94444a2154580a0fe9d2b700a434d3f355",
+      "e1fef8ebe7d077adc2542146ca815ee87c08c46fb4c15db9e92930f5eb53ec85"
+    ],
+    "core/src/tools/handlers/view_image_spec.rs": [
+      "cf14bc701410f00dfac31f071e23129f96e9e1adf9b1f8d5a3b559c3a8e9c0b0",
+      "589fac4eb0ffa5f3be4a58e4a96b930a11509a48b98550fe11bc78229f439eee"
+    ],
+    "cli/src/main.rs": [
+      "8faed8a7b85bfab4d305f6afe2a9bd045cadd5a2d1401e473d220b51087bce83",
+      "6bd83575b1fcdbc5fb1d1f257b34369fcd71d08b8af0794ef080abbf42207a59"
+    ]
+  },
+  "rust": "1.99.1",
+  "v8_rev": "90a65f887a0c0f048f3784afbcb320b373c8a2e0"
+}
