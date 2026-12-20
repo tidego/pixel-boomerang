@@ -6,6 +6,8 @@ Codex can resend earlier screenshots along with your new message. A few large im
 
 **Pixel Boomerang shrinks requests by compressing images when Codex resends them.** When those images exceed the budget, the patch tries to send smaller previews. New images go through as usual. The model can retrieve individual originals from the conversation when it needs a closer look.
 
+**Community link** [LINUX DO](https://linux.do/)
+
 ## One-click installation with a coding agent
 
 Copy this prompt into a coding agent that can run commands on your Mac. [中文说明](README.md)
