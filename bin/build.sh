@@ -97,4 +97,6 @@ if hashlib.sha256(s).hexdigest()!=r["lock_resolved"]:
 if p.read_bytes()!=s:p.write_bytes(s)
 PYLOCK
 "$python" "$root/src/apply.py" "$PWD" "$release"
+/bin/bash "$root/bin/build-webp.sh" "$python"
+export CARGO_ENCODED_RUSTFLAGS="-Lnative=$BUILD_HOME/native"
 nice -n 12 cargo build --locked --release -p codex-core --bin media-audit -p codex-cli --bin codex

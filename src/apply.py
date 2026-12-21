@@ -12,6 +12,7 @@ SOURCE = Path(__file__).resolve().parent
 BASE = json.loads((SOURCE / "release.json").read_text())
 EXTRA = {
     "core/src/client/replay_images.rs": SOURCE / "replay_images.rs",
+    "core/src/client/stable_webp.rs": SOURCE / "stable_webp.rs",
     "core/src/bin/media-audit.rs": SOURCE.parent / "tests/media-audit.rs",
 }
 

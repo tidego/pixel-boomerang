@@ -20,10 +20,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let original = items.clone();
     let begin = std::time::Instant::now();
-    let result = if let Some(budget) = replay_images::configured_budget() {
-        let a = replay_images::wire_copy(&items, budget, "audit", "audit-thread").await;
+    let result = if let Some(policy) = replay_images::configured_policy() {
+        let a = replay_images::wire_copy(&items, &items, policy, "audit", "audit-thread").await;
         let first = begin.elapsed();
-        let b = replay_images::wire_copy(&items, budget, "audit", "audit-thread").await;
+        let b = replay_images::wire_copy(&items, &items, policy, "audit", "audit-thread").await;
         eprintln!(
             "first_ms={} cached_ms={}",
             first.as_millis(),

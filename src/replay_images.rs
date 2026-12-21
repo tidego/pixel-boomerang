@@ -1,5 +1,8 @@
-//! Pixel Boomerang history previews. Only the outgoing historical copy is eligible.
-//! Never write these previews to a rollout or the baseline used for WebSocket deltas.
+//! Only modify a copy of the outgoing input, never the rollout or the baseline
+//! used for WebSocket deltas. The default policy also covers the first send.
+#[path = "stable_webp.rs"]
+mod stable_webp;
+
 use std::io::Cursor;
 use std::num::NonZeroUsize;
 use std::sync::LazyLock;
@@ -35,12 +38,25 @@ type Cache = BlockingLruCache<Key, Option<String>>;
 static PREVIEWS: LazyLock<Cache> =
     LazyLock::new(|| Cache::new(NonZeroUsize::new(128).unwrap_or(NonZeroUsize::MIN)));
 
-pub(super) fn configured_budget() -> Option<usize> {
+#[derive(Clone, Copy)]
+pub(super) enum Policy {
+    Stable,
+    Legacy(usize),
+}
+
+pub(super) fn configured_policy() -> Option<Policy> {
     let kib = std::env::var("CODEX_HISTORY_IMAGE_KIB")
         .ok()?
         .parse::<usize>()
         .ok()?;
-    (128..=32768).contains(&kib).then_some(kib * KIB)
+    if !(128..=32768).contains(&kib) {
+        return None;
+    }
+    match std::env::var("CODEX_IMAGE_MODE").as_deref() {
+        Ok("legacy") => Some(Policy::Legacy(kib * KIB)),
+        Err(std::env::VarError::NotPresent) | Ok("webp") => Some(Policy::Stable),
+        _ => None,
+    }
 }
 
 // A model item after an image is evidence the image was already provided. The
@@ -157,7 +173,7 @@ pub(crate) fn history_original<'a>(
     items: impl DoubleEndedIterator<Item = &'a ResponseItem>,
 ) -> Option<String> {
     let token = path.strip_prefix(HISTORY_PREFIX)?;
-    if configured_budget().is_none()
+    if configured_policy().is_none()
         || thread.is_empty()
         || token.len() != TOKEN_HEX_LEN
         || !token
@@ -383,14 +399,21 @@ fn targets(slots: &[Slot], budget: usize) -> Vec<usize> {
 
 pub(super) async fn wire_copy(
     input: &[ResponseItem],
-    budget: usize,
+    context: &[ResponseItem],
+    policy: Policy,
     transport: &'static str,
     thread: &str,
 ) -> Option<Vec<ResponseItem>> {
+    if thread.is_empty() {
+        return None;
+    }
+    let Policy::Legacy(budget) = policy else {
+        return stable_webp::wire_copy(input, context, transport, thread).await;
+    };
     let end = history_end(input);
     let slots = inventory(&input[..end]);
     let before = slots.iter().map(|s| s.bytes).sum::<usize>();
-    if before <= budget || thread.is_empty() {
+    if before <= budget {
         return None;
     }
     let mut copy = input.to_vec();

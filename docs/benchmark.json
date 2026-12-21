@@ -1,83 +1,69 @@
 {
-  "codex": "0.178.0",
+  "codex": "0.179.0",
   "platform": "Darwin arm64",
   "python": "3.14.6",
   "pillow": "13.0.0",
-  "budget_kib": 1536,
+  "policy": "stable WebP, method 4, lossless then optional Q85 above 128 KiB",
   "method": "Loopback Responses mock. Data URLs, compact JSON re-serialization (json), and received JSON payload (body) in bytes before transport framing or compression.",
   "fixture": "1280x960 PNG, RGB random bytes with seed 30117",
   "screens": [
     {
       "count": 1,
-      "preview_sizes": [],
+      "dimensions": [
+        [
+          1280,
+          880
+        ]
+      ],
       "before": 284134,
-      "after": 284134,
-      "saved_pct": 0.0,
-      "previews": 0
+      "after": 36579,
+      "saved_pct": 87.13,
+      "webp": 1,
+      "lossy": 0,
+      "changed_on_replay": 0
     },
     {
       "count": 12,
-      "preview_sizes": [
+      "dimensions": [
         [
-          768,
-          528
-        ],
-        [
-          769,
-          529
-        ],
-        [
-          770,
-          529
-        ],
-        [
-          774,
-          532
-        ],
-        [
-          777,
-          534
-        ],
-        [
-          781,
-          537
-        ],
-        [
-          1092,
-          751
-        ],
-        [
-          1105,
-          760
+          1280,
+          880
         ]
       ],
       "before": 3484580,
-      "after": 1393348,
-      "saved_pct": 60.01,
-      "previews": 12
+      "after": 447072,
+      "saved_pct": 87.17,
+      "webp": 12,
+      "lossy": 0,
+      "changed_on_replay": 0
     }
   ],
   "runs_per_transport_pair": 10,
   "drop": {
     "official_body": {
-      "min": 4959962,
-      "median": 4959962.0,
-      "max": 4959962
+      "min": 4959988,
+      "median": 4959988.0,
+      "max": 4959988
     },
     "patched_body": {
-      "min": 140714,
-      "median": 140714.0,
-      "max": 140714
+      "min": 1268992,
+      "median": 1268992.0,
+      "max": 1268992
     },
     "body_saved_pct": {
-      "min": 97.16,
-      "median": 97.16,
-      "max": 97.16
+      "min": 74.42,
+      "median": 74.42,
+      "max": 74.42
     },
-    "first_image": {
+    "first_official_image": {
       "min": 4918238,
       "median": 4918238.0,
       "max": 4918238
+    },
+    "first_patched_image": {
+      "min": 1226907,
+      "median": 1226907.0,
+      "max": 1226907
     },
     "official_image": {
       "min": 4918238,
@@ -85,53 +71,58 @@
       "max": 4918238
     },
     "patched_image": {
-      "min": 98655,
-      "median": 98655.0,
-      "max": 98655
+      "min": 1226907,
+      "median": 1226907.0,
+      "max": 1226907
     },
     "official_json": {
-      "min": 4960172,
-      "median": 4960172.0,
-      "max": 4960172
+      "min": 4960198,
+      "median": 4960198.0,
+      "max": 4960198
     },
     "patched_json": {
-      "min": 140924,
-      "median": 140924.0,
-      "max": 140924
+      "min": 1269202,
+      "median": 1269202.0,
+      "max": 1269202
     },
     "image_saved_pct": {
-      "min": 97.99,
-      "median": 97.99,
-      "max": 97.99
+      "min": 75.05,
+      "median": 75.05,
+      "max": 75.05
     },
     "json_saved_pct": {
-      "min": 97.16,
-      "median": 97.16,
-      "max": 97.16
+      "min": 74.41,
+      "median": 74.41,
+      "max": 74.41
     },
     "original_format": "PNG 1280x960",
-    "preview_format": "JPEG 460x345"
+    "patched_format": "WEBP 1280x960"
   },
   "fallback": {
     "official_body": {
-      "min": 4959884,
-      "median": 4959884.0,
-      "max": 4959884
+      "min": 4959910,
+      "median": 4959910.0,
+      "max": 4959910
     },
     "patched_body": {
-      "min": 140636,
-      "median": 140636.0,
-      "max": 140636
+      "min": 1268914,
+      "median": 1268914.0,
+      "max": 1268914
     },
     "body_saved_pct": {
-      "min": 97.16,
-      "median": 97.16,
-      "max": 97.16
+      "min": 74.42,
+      "median": 74.42,
+      "max": 74.42
     },
-    "first_image": {
+    "first_official_image": {
       "min": 4918238,
       "median": 4918238.0,
       "max": 4918238
+    },
+    "first_patched_image": {
+      "min": 1226907,
+      "median": 1226907.0,
+      "max": 1226907
     },
     "official_image": {
       "min": 4918238,
@@ -139,37 +130,38 @@
       "max": 4918238
     },
     "patched_image": {
-      "min": 98655,
-      "median": 98655.0,
-      "max": 98655
+      "min": 1226907,
+      "median": 1226907.0,
+      "max": 1226907
     },
     "official_json": {
-      "min": 4960094,
-      "median": 4960094.0,
-      "max": 4960094
+      "min": 4960120,
+      "median": 4960120.0,
+      "max": 4960120
     },
     "patched_json": {
-      "min": 140846,
-      "median": 140846.0,
-      "max": 140846
+      "min": 1269124,
+      "median": 1269124.0,
+      "max": 1269124
     },
     "image_saved_pct": {
-      "min": 97.99,
-      "median": 97.99,
-      "max": 97.99
+      "min": 75.05,
+      "median": 75.05,
+      "max": 75.05
     },
     "json_saved_pct": {
-      "min": 97.16,
-      "median": 97.16,
-      "max": 97.16
+      "min": 74.41,
+      "median": 74.41,
+      "max": 74.41
     },
     "original_format": "PNG 1280x960",
-    "preview_format": "JPEG 460x345"
+    "patched_format": "WEBP 1280x960"
   },
   "resume_chain": {
     "restarts": 10,
     "unique_previews": 1,
     "unique_references": 1,
+    "same_as_first_send": true,
     "npm_rollback_original_matched": true,
     "source_file_deleted": true
   }

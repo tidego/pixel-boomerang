@@ -1,0 +1,585 @@
+{
+  "codex": "codex-cli 0.179.0",
+  "pillow": "13.0.0",
+  "tesseract": "tesseract 5.5.3",
+  "source_set": "278da9565ef31002945f2ee40c2390bd4a1b44f0d796fa9a73df125c9afcf3a1",
+  "method": "12 sessions, 8 images each. Maximum of WS and HTTP decoded JSON bytes per session. Nearest-rank P90. Visual scores use the replayed images at original display size. No provider traffic or KV telemetry.",
+  "legacy_budget_kib": 1536,
+  "families_in_order_twice": [
+    "terminal",
+    "form",
+    "dashboard",
+    "diagram",
+    "editor",
+    "photo-overlay"
+  ],
+  "numeric_fields": 480,
+  "color_dots": 768,
+  "native_8_image_module_ms": {
+    "median_cold": 758.0,
+    "median_warm": 3.0,
+    "sessions": [
+      {
+        "cold": 633,
+        "warm": 3
+      },
+      {
+        "cold": 351,
+        "warm": 2
+      },
+      {
+        "cold": 1026,
+        "warm": 4
+      },
+      {
+        "cold": 1311,
+        "warm": 2
+      },
+      {
+        "cold": 527,
+        "warm": 3
+      },
+      {
+        "cold": 2175,
+        "warm": 21
+      },
+      {
+        "cold": 614,
+        "warm": 4
+      },
+      {
+        "cold": 360,
+        "warm": 2
+      },
+      {
+        "cold": 1103,
+        "warm": 4
+      },
+      {
+        "cold": 883,
+        "warm": 2
+      },
+      {
+        "cold": 515,
+        "warm": 3
+      },
+      {
+        "cold": 2176,
+        "warm": 21
+      }
+    ]
+  },
+  "official": {
+    "digits": 478,
+    "colors": 768,
+    "lossy": 0,
+    "lossless_webp": 0,
+    "unchanged": 96,
+    "resized": 0,
+    "image_fields_changed_on_replay": 0,
+    "median": 3037562,
+    "p90": 16912729,
+    "peak": 16914965,
+    "over_10_mib": 2,
+    "sessions": [
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 0,
+        "lossless_webp": 0,
+        "unchanged": 8,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 3053574,
+          "http": 3053496
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 0,
+        "lossless_webp": 0,
+        "unchanged": 8,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 1691666,
+          "http": 1691588
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 0,
+        "lossless_webp": 0,
+        "unchanged": 8,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 3545327,
+          "http": 3562688
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 39,
+        "colors": 64,
+        "lossy": 0,
+        "lossless_webp": 0,
+        "unchanged": 8,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 2090390,
+          "http": 2090312
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 0,
+        "lossless_webp": 0,
+        "unchanged": 8,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 3021550,
+          "http": 3021472
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 0,
+        "lossless_webp": 0,
+        "unchanged": 8,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 16914965,
+          "http": 16914887
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 0,
+        "lossless_webp": 0,
+        "unchanged": 8,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 3054894,
+          "http": 3054816
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 0,
+        "lossless_webp": 0,
+        "unchanged": 8,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 1685582,
+          "http": 1685504
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 0,
+        "lossless_webp": 0,
+        "unchanged": 8,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 3577958,
+          "http": 3577880
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 0,
+        "lossless_webp": 0,
+        "unchanged": 8,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 2004910,
+          "http": 2004832
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 39,
+        "colors": 64,
+        "lossy": 0,
+        "lossless_webp": 0,
+        "unchanged": 8,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 3018354,
+          "http": 3018276
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 0,
+        "lossless_webp": 0,
+        "unchanged": 8,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 16912729,
+          "http": 16912651
+        },
+        "image_fields_changed_on_replay": 0
+      }
+    ]
+  },
+  "legacy": {
+    "digits": 435,
+    "colors": 734,
+    "lossy": 60,
+    "lossless_webp": 0,
+    "unchanged": 36,
+    "resized": 60,
+    "image_fields_changed_on_replay": 60,
+    "median": 1286938,
+    "p90": 1318274,
+    "peak": 1321058,
+    "over_10_mib": 0,
+    "sessions": [
+      {
+        "digits": 38,
+        "colors": 63,
+        "lossy": 8,
+        "lossless_webp": 0,
+        "unchanged": 0,
+        "resized": 8,
+        "replay_bytes": {
+          "ws": 1317730,
+          "http": 1317652
+        },
+        "image_fields_changed_on_replay": 8
+      },
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 2,
+        "lossless_webp": 0,
+        "unchanged": 6,
+        "resized": 2,
+        "replay_bytes": {
+          "ws": 1318274,
+          "http": 1318196
+        },
+        "image_fields_changed_on_replay": 2
+      },
+      {
+        "digits": 38,
+        "colors": 60,
+        "lossy": 2,
+        "lossless_webp": 0,
+        "unchanged": 6,
+        "resized": 2,
+        "replay_bytes": {
+          "ws": 1258154,
+          "http": 1258076
+        },
+        "image_fields_changed_on_replay": 2
+      },
+      {
+        "digits": 35,
+        "colors": 63,
+        "lossy": 2,
+        "lossless_webp": 0,
+        "unchanged": 6,
+        "resized": 2,
+        "replay_bytes": {
+          "ws": 921122,
+          "http": 921044
+        },
+        "image_fields_changed_on_replay": 2
+      },
+      {
+        "digits": 37,
+        "colors": 64,
+        "lossy": 8,
+        "lossless_webp": 0,
+        "unchanged": 0,
+        "resized": 8,
+        "replay_bytes": {
+          "ws": 1310838,
+          "http": 1310760
+        },
+        "image_fields_changed_on_replay": 8
+      },
+      {
+        "digits": 28,
+        "colors": 54,
+        "lossy": 8,
+        "lossless_webp": 0,
+        "unchanged": 0,
+        "resized": 8,
+        "replay_bytes": {
+          "ws": 871462,
+          "http": 871384
+        },
+        "image_fields_changed_on_replay": 8
+      },
+      {
+        "digits": 39,
+        "colors": 63,
+        "lossy": 8,
+        "lossless_webp": 0,
+        "unchanged": 0,
+        "resized": 8,
+        "replay_bytes": {
+          "ws": 1321058,
+          "http": 1320980
+        },
+        "image_fields_changed_on_replay": 8
+      },
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 2,
+        "lossless_webp": 0,
+        "unchanged": 6,
+        "resized": 2,
+        "replay_bytes": {
+          "ws": 1312242,
+          "http": 1312164
+        },
+        "image_fields_changed_on_replay": 2
+      },
+      {
+        "digits": 38,
+        "colors": 61,
+        "lossy": 2,
+        "lossless_webp": 0,
+        "unchanged": 6,
+        "resized": 2,
+        "replay_bytes": {
+          "ws": 1263038,
+          "http": 1262960
+        },
+        "image_fields_changed_on_replay": 2
+      },
+      {
+        "digits": 38,
+        "colors": 61,
+        "lossy": 2,
+        "lossless_webp": 0,
+        "unchanged": 6,
+        "resized": 2,
+        "replay_bytes": {
+          "ws": 943310,
+          "http": 943232
+        },
+        "image_fields_changed_on_replay": 2
+      },
+      {
+        "digits": 38,
+        "colors": 64,
+        "lossy": 8,
+        "lossless_webp": 0,
+        "unchanged": 0,
+        "resized": 8,
+        "replay_bytes": {
+          "ws": 1314670,
+          "http": 1314592
+        },
+        "image_fields_changed_on_replay": 8
+      },
+      {
+        "digits": 26,
+        "colors": 53,
+        "lossy": 8,
+        "lossless_webp": 0,
+        "unchanged": 0,
+        "resized": 8,
+        "replay_bytes": {
+          "ws": 866030,
+          "http": 865952
+        },
+        "image_fields_changed_on_replay": 8
+      }
+    ]
+  },
+  "webp": {
+    "digits": 478,
+    "colors": 768,
+    "lossy": 36,
+    "lossless_webp": 60,
+    "unchanged": 0,
+    "resized": 0,
+    "image_fields_changed_on_replay": 0,
+    "median": 766823,
+    "p90": 3698350,
+    "peak": 3702082,
+    "over_10_mib": 0,
+    "sessions": [
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 2,
+        "lossless_webp": 6,
+        "unchanged": 0,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 837704,
+          "http": 837626
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 2,
+        "lossless_webp": 6,
+        "unchanged": 0,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 430996,
+          "http": 430918
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 2,
+        "lossless_webp": 6,
+        "unchanged": 0,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 1117632,
+          "http": 1117554
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 39,
+        "colors": 64,
+        "lossy": 2,
+        "lossless_webp": 6,
+        "unchanged": 0,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 460352,
+          "http": 460274
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 2,
+        "lossless_webp": 6,
+        "unchanged": 0,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 695680,
+          "http": 695602
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 8,
+        "lossless_webp": 0,
+        "unchanged": 0,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 3698350,
+          "http": 3698272
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 2,
+        "lossless_webp": 6,
+        "unchanged": 0,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 819225,
+          "http": 836586
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 2,
+        "lossless_webp": 6,
+        "unchanged": 0,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 430604,
+          "http": 430526
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 2,
+        "lossless_webp": 6,
+        "unchanged": 0,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 1125564,
+          "http": 1125486
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 2,
+        "lossless_webp": 6,
+        "unchanged": 0,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 436740,
+          "http": 436662
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 39,
+        "colors": 64,
+        "lossy": 2,
+        "lossless_webp": 6,
+        "unchanged": 0,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 697060,
+          "http": 696982
+        },
+        "image_fields_changed_on_replay": 0
+      },
+      {
+        "digits": 40,
+        "colors": 64,
+        "lossy": 8,
+        "lossless_webp": 0,
+        "unchanged": 0,
+        "resized": 0,
+        "replay_bytes": {
+          "ws": 3702082,
+          "http": 3702004
+        },
+        "image_fields_changed_on_replay": 0
+      }
+    ]
+  }
+}

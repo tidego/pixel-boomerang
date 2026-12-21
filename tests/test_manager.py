@@ -215,6 +215,13 @@ class LauncherTests(unittest.TestCase):
         command, env = runner.choose(self.package, "2048")
         self.assertEqual(command, self.target / "bin/codex")
         self.assertEqual(env["CODEX_HISTORY_IMAGE_KIB"], "2048")
+        self.assertEqual(env["CODEX_IMAGE_MODE"], "webp")
+        with patch.dict(os.environ, CODEX_IMAGE_MODE="legacy"):
+            self.assertEqual(runner.choose(self.package, "512")[1]["CODEX_IMAGE_MODE"], "legacy")
+        with patch.dict(os.environ, CODEX_IMAGE_MODE="unknown"):
+            with self.assertRaisesRegex(ValueError, "CODEX_IMAGE_MODE"):
+                runner.choose(self.package, "512")
+            self.assertEqual(runner.choose(self.package, "0")[0], self.stock)
         self.assertEqual(runner.choose(self.package, "0")[0], self.stock)
         command.write_bytes(b"modified")
         self.assertEqual(runner.choose(self.package, "1536")[0], self.stock)
@@ -226,6 +233,14 @@ class LauncherTests(unittest.TestCase):
         (self.target / "codex-resources/test.txt").write_text("changed")
         with self.assertRaisesRegex(ValueError, "resources differ"):
             rt.check_package(self.target, self.npm, deep=True)
+
+    def test_old_encoder_does_not_masquerade_as_webp(self):
+        self.promote()
+        path = self.target / "verified.json"
+        receipt = json.loads(path.read_text())
+        del receipt["encoder"]
+        rt.write_json(path, receipt)
+        self.assertEqual(runner.choose(self.package, "1536")[0], self.stock)
 
     def test_official_fallback_for_unsupported_versions(self):
         for version in ("0.0.1", "1.0.0-alpha.1", "1.0.0/unsafe"):

@@ -20,6 +20,7 @@ STATE = ROOT / ".state"
 BUILD = ROOT / ".build"
 AUTO = STATE / "auto"
 EXES = ("bin/codex", "bin/codex-code-mode-host", "codex-path/rg", "tools/media-audit")
+ENCODER = "stable-webp-1"
 
 
 def write_json(path, obj):
@@ -63,6 +64,8 @@ def check_package(package, npm, deep=False):
     if package.is_symlink() or not package.is_dir():
         raise ValueError("No matching runtime")
     receipt = json.loads((package / "verified.json").read_bytes())
+    if receipt.get("encoder") != ENCODER:
+        raise ValueError("The local runtime predates the current image encoder")
     if (
         receipt["release"]["version"] != npm.version
         or (npm.version == BASE["version"] and receipt["release"] != BASE)
@@ -213,7 +216,7 @@ def test_interpreter(work, env, npm, automatic=False):
     return python
 
 
-def verify(work, package, npm, env, automatic=False, benchmark_runs=0):
+def verify(work, package, npm, env, automatic=False, benchmark_runs=0, *, holdout=False):
     python = test_interpreter(work, env, npm, automatic)
     test_env = env | {
         "BOOMERANG_AUDIT": str(package / "tools/media-audit"),
@@ -221,6 +224,13 @@ def verify(work, package, npm, env, automatic=False, benchmark_runs=0):
         "BOOMERANG_OFFICIAL": str(npm.official),
         "BOOMERANG_VERSION": npm.version,
     }
+    if holdout:
+        ocr = shutil.which("tesseract")
+        if not ocr:
+            raise ValueError("Install Tesseract with eng data for the optional holdout test")
+        test_env["PATH"] += os.pathsep + str(Path(ocr).resolve().parent)
+        run_step([python, "tests/holdout.py"], test_env, 3600, npm)
+        return
     if benchmark_runs:
         run_step([python, "tests/benchmark.py", "--runs", str(benchmark_runs)], test_env, 7200, npm)
         return
@@ -229,6 +239,7 @@ def verify(work, package, npm, env, automatic=False, benchmark_runs=0):
         ("test_manager", []),
         ("test_update", []),
         ("cases", []),
+        ("stable", []),
         ("transport", [cli]),
         ("recall", [cli]),
         ("migration", []),
@@ -250,7 +261,7 @@ def publish_local(work, npm, release, automatic=False):
     }
     verify(work, package, npm, env, automatic)
     ensure_current(npm, automatic)
-    write_json(package / "verified.json", {"release": release, "files": files})
+    write_json(package / "verified.json", {"release": release, "files": files, "encoder": ENCODER})
     check_package(package, npm, deep=True)
     RUNTIMES.mkdir(mode=0o700, exist_ok=True)
     target = RUNTIMES / npm.version

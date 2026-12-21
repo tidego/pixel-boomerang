@@ -1,10 +1,10 @@
 # Pixel Boomerang
 
-Sometimes you type “continue” in Codex CLI, but `Reconnecting` keeps appearing and the message never goes through.
+**Pixel Boomerang compresses Codex CLI screenshots on the first send and keeps each image stable on replay.** The model can retrieve an original from the conversation when it needs fine details.
 
-Codex can resend earlier screenshots along with your new message. A few large images can push the request over 10 MB. If a server or proxy drops the connection because the request is too large, resending the same screenshots after reconnecting can hit the same limit again.
+A short message like “continue” can bring earlier screenshots along with it. A handful of images can push the request past 10 MB. If a proxy or server closes the connection because of a size limit, retrying the same payload can trigger another `Reconnecting` message. Even a successful upload takes time on a slow link.
 
-**Pixel Boomerang shrinks requests by compressing images when Codex resends them.** When those images exceed the budget, the patch tries to send smaller previews. New images go through as usual. The model can retrieve individual originals from the conversation when it needs a closer look.
+This independent source patch encodes images locally. It uses no separate file upload service. Images still travel to the model provider you configured.
 
 **Community link** [LINUX DO](https://linux.do/)
 
@@ -15,67 +15,80 @@ Copy this prompt into a coding agent that can run commands on your Mac. [中文�
 ```text
 Install Pixel Boomerang for my Codex CLI and enable automatic rebuilds after Codex updates.
 Clone https://github.com/tidego/pixel-boomerang.git into ~/.local/share/pixel-boomerang.
-Check the origin and preserve local edits if it exists. Check system and disk requirements.
+If it exists, check the origin and keep local edits. If main is clean, update it with git pull --ff-only.
+Check the system, CMake and disk space. If status reports an older encoder, follow the README to move that runtime to a backup first.
 Review the scripts. Use my package manager for missing build tools. Avoid sudo.
 Keep my codex command and settings intact. Run this in the checkout and wait for it to finish.
 ./boomerang build && ./boomerang auto on && ./boomerang status
-Check for both Ready for ./boomerang run and Automatic builds: on.
+Check for Ready for ./boomerang run, Image mode: stable WebP and Automatic builds: on.
 Check ./boomerang run --version. If the patch is not ready, explain what failed.
 Give me copyable commands to start, resume a conversation and switch back to the official CLI.
 ```
 
-This prompt builds the patch locally and opts into automatic rebuilds after Codex updates. The tested setup is **Codex CLI 0.178.0 installed globally with npm on an Apple Silicon Mac**. Allow at least 9 GiB of free space for a fresh build. Manual installation leaves automatic rebuilds off.
+This prompt builds the patch locally and opts into automatic rebuilds after Codex updates. The tested setup is **Codex CLI 0.179.0 installed globally with npm on an Apple Silicon Mac**. Allow at least 9 GiB of free space for a fresh build. Manual installation leaves automatic rebuilds off.
 
-## Smaller images during a single task
+## Several screenshots in one task
 
-Ask Codex to inspect three screenshots in sequence. It looks at each one before calling the tool again. When the third screenshot goes to the model for the first time, the request may include the first two again. Pixel Boomerang checks their combined size **during that same task, even if the connection never dropped**.
+Ask Codex to inspect three screenshots in sequence. The first image gets its encoding when it first reaches the model. Adding the second and third screenshots leaves that choice alone. Each decision depends on the image itself.
 
-| Image in this request | What happens |
+| What Codex sends | Default behavior |
 | --- | --- |
-| Two screenshots the model has already received | If they exceed 1.5 MiB together, the patch tries smaller previews |
-| The third screenshot, just read by a tool | The first delivery follows Codex's normal image handling |
-| A file a tool saved on disk without sending it to the model | The file stays untouched. The patch never scans your workspace |
+| A new attachment or tool result | Try lossless WebP first. If the best data URL is still over 128 KiB and the image is opaque, also try quality 85 WebP |
+| Ordinary WebSocket delta | Encode only the new items that Codex sends. Leave past images out of the delta |
+| HTTP replay, WebSocket reconnect or restored conversation | Apply the same rules to the same originals, keeping the image parts and recall references stable |
+| A file saved to disk but never shown to the model | Leave it alone. The patch does not scan the working directory |
 
-**The two most recent historical images get the highest budget priority.** There is no two-turn waiting period. A large image can shrink on its next replay. A small one can stay unchanged for many turns if the historical images in that request still fit the budget.
+Each conversion must save more than 384 bytes of the inline data URL. The patch preserves display dimensions and only tries lossless encoding for transparent images. **128 KiB is the threshold for trying lossy encoding.** There is no hard cap on a single image or a request. Large histories can still exceed a proxy limit.
 
-### When does history travel again?
+### How does this affect the KV cache?
 
-The patch covers HTTP requests, full WebSocket replays and history carried over after connection prewarm. These can occur during a tool loop, a reconnect or a session resume. Ordinary incremental WebSocket messages follow the upstream path.
+The older policy adjusted previews as the history grew. Adding another screenshot could change an earlier one. The default policy now keeps that part of the prompt stable from the start. [OpenAI's prompt caching guide](https://developers.openai.com/api/docs/guides/prompt-caching) explains that reuse depends on matching the rendered prefix, which includes instructions, tools and other inputs.
 
-The latest recognized model output marks the boundary between historical and new images. A tool call from the model counts as an output. If several tools return images in parallel, all new results keep their normal first delivery.
+Switching from the official CLI or the older policy can change existing image parts once. The local tests below compare image parts, detail settings and recall text. They cannot measure server-side cache hits.
 
 ### What if the model needs to read small text?
 
-A `codex-history://` reference accompanies each preview. The model can pass it to `view_image` to request just that image at its saved detail. Each lookup sends the image again.
+Lossy WebP can blur details. The patch adds a `codex-history://` reference next to each lossy image. The model can use that exact reference as the path to `view_image` to request the original. Recalled originals add bytes to that request and to subsequent full replays. Lossless conversions need no extra text.
 
-Only the outgoing request copy changes. Files and saved conversation history stay intact. The original here means the version Codex saved after its initial image processing. References work only within the active history of the current conversation. Once compaction removes an image, supply it again or read the file.
+Only the outbound copy changes. The original is the version Codex saved after its own image preparation. Lookups only search the active history of this conversation. They work without the source file or a file service. Once compaction removes the image, reopen the file or attach it again.
 
 ## Local measurements
 
-Replaying 12 synthetic terminal screenshots reduced image data **from 3.48 MB to 1.39 MB, down 60.01%**. A single screenshot fit the budget and went through byte for byte.
+**Across 12 sessions with 96 generated images, P90 full replay size fell from 16.13 MiB to 3.53 MiB, a 78.13% reduction.** Each session started with one attachment followed by seven WebSocket deltas with tool images. After deleting the test files, we restored each conversation over WebSocket and HTTP. All 96 image parts, detail settings and adjacent references matched the first send in the patched CLI.
 
-| Scenario | Before (bytes) | After (bytes) | Reduction |
+| Multi-image test | Official | Legacy previews | Stable WebP |
 | --- | ---: | ---: | ---: |
-| One synthetic terminal screenshot | 284,134 | 284,134 | 0% |
-| 12 synthetic terminal screenshots | 3,484,580 | 1,393,348 | 60.01% |
-| First delivery of the noise image | 4,918,238 | 4,918,238 | 0% |
-| Same noise image on reconnect | 4,918,238 | 98,655 | 97.99% |
-| Full WebSocket message on reconnect | 4,959,962 | 140,714 | 97.16% |
-| Full HTTP body after fallback | 4,959,884 | 140,636 | 97.16% |
+| Median full replay size | 2.90 MiB | 1.23 MiB | 0.73 MiB |
+| P90 full replay size | 16.13 MiB | 1.26 MiB | 3.53 MiB |
+| Image slots changed on replay | 0 / 96 | 60 / 96 | 0 / 96 |
+| Sessions above 10 MiB | 2 / 12 | 0 / 12 | 0 / 12 |
+| Six-digit fields read correctly by OCR on replay | 478 / 480 | 435 / 480 | 478 / 480 |
+| Color dots classified correctly on replay | 768 / 768 | 734 / 768 | 768 / 768 |
 
-The screenshot tests use the same Rust module as the patch. For reconnects and HTTP fallback, the official and patched CLIs connected to the same loopback server. The table reports medians over 10 paired trials for each transport scenario. The first image had the same SHA-256 in both clients. On replay, the 1280 × 960 noise PNG became a 460 × 345 JPEG preview that loses fine detail.
+Stable WebP had the smallest median and retained display dimensions across all 96 images. The legacy policy resized previews under a 1.5 MiB history budget, which gave it a lower P90 on large textured inputs.
 
-Image rows measure inline data URL bytes. Message rows measure the decoded JSON payload at the receiver, including the recall hints. Actual network traffic, disconnect rate, model usage and cost require separate measurements.
+We used the larger decoded JSON size of the two transports per session and took the 11th of the 12 sorted sizes for P90. The 10 MiB threshold is specific to this test. The fixtures cover terminals, forms, dashboards, diagrams, editors and synthetic textures. The patched CLI used lossless WebP for 60 images, lossy WebP for 36 and the original encoding for 0. OCR and color checks measure only these visual tasks.
 
-We also deleted the source file and resumed one conversation 10 times, alternating HTTP and WebSocket connections. Each restart yielded the same preview and reference. Switching back to the official CLI restored the exact bytes of the first image.
+**Encoding takes time.** Median processing time for eight images was 758 ms on a cold start and 3 ms with in-process reuse. These times cover only the native image module.
 
-[Recorded results](docs/benchmark.json) · [Benchmark code](tests/benchmark.py) · [Restart test](tests/stability.py)
+| Separate fixture | Official bytes | Stable WebP bytes | Reduction |
+| --- | ---: | ---: | ---: |
+| Image data in 12 synthetic terminal screenshots | 3,484,580 | 447,072 | 87.17% |
+| First send of a 1280 × 960 noise image | 4,918,238 | 1,226,907 | 75.05% |
+| Full WebSocket message after reconnecting | 4,959,988 | 1,268,992 | 74.42% |
+| Request body after falling back to HTTP | 4,959,910 | 1,268,914 | 74.42% |
+
+The screenshot test runs the production Rust module. Reconnect and fallback measurements are medians of 10 paired CLI runs each on a loopback server. Image sizes count inline data URLs. Message sizes count decoded JSON at the receiver. A separate test deleted the test image and alternated transports for 10 restarts. Returning to the official CLI recovered the original bytes.
+
+The tests used npm-installed Codex CLI 0.179.0 on an Apple Silicon Mac with no remote inference. Actual network traffic, reconnect rates, model accuracy, server cache hits and end-to-end latency require separate measurement.
+
+[Multi-image data](docs/holdout.json) · [Evaluation](tests/holdout.py) · [Reconnect data](docs/benchmark.json) · [Benchmark](tests/benchmark.py) · [Repeated resumes](tests/stability.py)
 
 ## Manual installation
 
-You need Xcode Command Line Tools, Git, Node.js, npm, Python 3.14, [uv](https://docs.astral.sh/uv/) and a global npm installation of `@openai/codex`. The test Mac also had CMake installed. The builder targets Apple Silicon Macs. The desktop app, editor extensions and remote daemons are outside the tested scope.
+You need Xcode Command Line Tools, Git, CMake, Node.js, npm, Python 3.14, [uv](https://docs.astral.sh/uv/) and a global npm installation of `@openai/codex`. The builder targets Apple Silicon Macs. The desktop app, editor extensions and remote daemons are outside the tested scope.
 
-The first build downloads source code, the Rust toolchain and dependencies. Cargo took 31 min 47 s on the test machine, plus toolchain setup and tests. The verified runtime and resources used about 412 MiB after cleanup.
+The first build downloads source code, the Rust toolchain, libwebp and other dependencies, then compiles and tests locally. Allow at least 9 GiB of free space and tens of minutes. The disk requirement also applies to rebuilds after updates.
 
 Run the following as a regular user. For an existing checkout, confirm its origin, enter the directory and run only the last two commands.
 
@@ -98,9 +111,11 @@ The launcher adds `--no-daemon` and uses your usual Codex account and settings. 
 | Goal | Command from your working directory |
 | --- | --- |
 | Resume the last conversation | `~/.local/share/pixel-boomerang/boomerang run resume --last` |
-| Allow 3 MiB of historical images for one run | `CODEX_HISTORY_IMAGE_KIB=3072 ~/.local/share/pixel-boomerang/boomerang run` |
+| Use the legacy policy with a 3 MiB budget for one run | `CODEX_IMAGE_MODE=legacy CODEX_HISTORY_IMAGE_KIB=3072 ~/.local/share/pixel-boomerang/boomerang run` |
 | Use the official CLI and skip automatic rebuilds once | `CODEX_HISTORY_IMAGE_KIB=0 ~/.local/share/pixel-boomerang/boomerang run` |
 | Check the version, checksums and last build | `~/.local/share/pixel-boomerang/boomerang status` |
+
+The default is `CODEX_IMAGE_MODE=webp`. Positive budgets only affect `legacy` mode. Use `CODEX_HISTORY_IMAGE_KIB=0` to select the official CLI in either mode.
 
 ## After a Codex update
 
@@ -117,17 +132,18 @@ While a matching build is unavailable, the launcher uses the current npm CLI. On
 - **Disable automatic rebuilds** with `./boomerang auto off`. To skip a single rebuild, use `CODEX_MEDIA_AUTO_PATCH=0 ./boomerang run`.
 - **Build failure.** Check `.state/build.log`. Only one build can run at a time. Automatic retries for a failed version pause for six hours. Use `./boomerang build` to retry manually.
 - **Source changes.** A `Patch context changed or ambiguous` error calls for a review of the upstream changes. Support for later stable versions depends on their package layout and interfaces.
+- **Upgrading an older patch.** If `./boomerang status` reports `The local runtime predates the current image encoder`, move the entire matching `runtime/<version>` directory to an unused backup location outside the checkout, then run `./boomerang build`. Pulling source changes alone leaves the compiled binary in place.
 - **Failed runtime verification.** Inspect `runtime/<version>` and move the affected directory aside before rebuilding. The launcher refuses to overwrite it.
 
 ## Implementation and testing
 
-The [Python launcher](src/runner.py) selects the runtime for the installed global npm version. [Source checks](src/upstream.py) cross-check npm provenance, package integrity, release workflow, Git tag and commit. They do not independently verify the Sigstore signature chain. The [baseline manifest](src/release.json) pins the [Codex 0.178.0 source](https://github.com/openai/codex/tree/1009efd55b938f3e7c7e04d2ca19e4e54b2d389d).
+The [Python launcher](src/runner.py) selects the runtime for the installed global npm version. [Source checks](src/upstream.py) cross-check npm provenance, package integrity, release workflow, Git tag and commit. They do not independently verify the Sigstore signature chain. The [baseline manifest](src/release.json) pins the [Codex 0.178.0 source](https://github.com/openai/codex/tree/1009efd55b938f3e7c7e04d2ca19e4e54b2d389d). The tests above used the [Codex 0.179.0 source](https://github.com/openai/codex/tree/def35dcf1e9d26e96d542cbe87d9db15d088cb6b).
 
 The [patcher](src/apply.py) requires an exact, unique match for each hunk. The [build script](bin/build.sh) uses locked dependencies. [Runtime checks](src/runtime.py) compare the official helpers and resources for the same version. Only a tested candidate moves into `runtime/<version>`. The [update hook](src/main.patch) checks the opt-in after a successful built-in npm update.
 
-The [client](src/client.patch) first decides which history to send. The [image module](src/replay_images.rs) counts inline PNG, JPEG and WebP images from user messages and tool results. The default budget is 1536 KiB, configurable from 128 to 32768 KiB. The two most recent images get weight 4, earlier user images get 2 and earlier tool images get 1.
+The [client](src/client.patch) decides which items to send before the [WebP encoder](src/stable_webp.rs) runs. It processes inline PNG, JPEG and WebP images from user messages and tool results. Animations, decoding failures, images over 10.24 megapixels and data URLs over 32 MiB stay unchanged. Encoded results live in memory only, up to 128 entries and 64 MiB. A new process encodes again, with up to three images processed at a time. The first pass costs CPU time.
 
-The budget is a soft target. Transparent images use PNG previews and opaque images use JPEG. Animated, oversized or undecodable images stay unchanged, as do conversions with negligible savings. Up to 128 previews are cached in memory. [Recall by reference](src/view_image.patch) searches the current conversation only, without reading external files or contacting a server.
+The [codec build](bin/build-webp.sh) checks the SHA-256 of libwebp 1.6.0 and links it statically. The [legacy policy](src/replay_images.rs) leaves the first send unchanged and reduces historical images on replay. Its soft budget defaults to 1536 KiB and accepts 128 to 32768 KiB. Previews can change as the history grows.
 
 Building runs upstream and dependency code. A temporary home and a reduced environment isolate configuration. They do not provide an OS sandbox. The tests use synthetic images and loopback servers. Provisioning test dependencies requires internet access but no model key. During normal use, images still go to your configured model provider. Remove account information, conversations and images from issue reports.
 
@@ -135,6 +151,8 @@ Building runs upstream and dependency code. A temporary home and a reduced envir
 ./boomerang verify
 ./boomerang benchmark 10
 ```
+
+Install Tesseract with English data and run `./boomerang holdout` for the optional 96-image evaluation. It uses the system Menlo font and verifies the generated inputs against a fixed digest.
 
 After editing Rust code or patches, use a fresh checkout for `./boomerang build`. Both `build` and `verify` reuse an existing verified runtime for the installed version.
 

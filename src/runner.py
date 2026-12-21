@@ -24,8 +24,10 @@ HELP = """Pixel Boomerang — smaller history images for the Codex CLI
   ./boomerang auto on|off           Opt in or out of upgrade-triggered builds
   ./boomerang verify                Re-run local integration tests
   ./boomerang benchmark [RUNS]      Compare official and patched reconnects (1–30)
+  ./boomerang holdout               Test 96 generated images (Menlo and Tesseract)
 
 Plain codex remains unchanged. CODEX_HISTORY_IMAGE_KIB=0 selects npm.
+CODEX_IMAGE_MODE=webp (default) encodes on first send. Use legacy for the history budget.
 """
 INPUT_ERRORS = (OSError, KeyError, ValueError, TypeError, RuntimeError, subprocess.SubprocessError)
 
@@ -45,6 +47,13 @@ def budget():
     if not value.isascii() or not value.isdecimal() or not 128 <= int(value) <= 32768:
         raise ValueError("CODEX_HISTORY_IMAGE_KIB must be 0 or an integer from 128 to 32768")
     return value
+
+
+def image_mode():
+    mode = os.environ.get("CODEX_IMAGE_MODE", "webp")
+    if mode not in ("webp", "legacy"):
+        raise ValueError("CODEX_IMAGE_MODE must be webp or legacy")
+    return mode
 
 
 def record(version, phase, detail=""):
@@ -116,6 +125,7 @@ def choose(package, kib):
     stock = package / "bin/codex.js"
     if kib == "0":
         return stock, env
+    mode = image_mode()
     try:
         npm = Installation.read(package)
         runtime = rt.RUNTIMES / npm.version
@@ -129,6 +139,7 @@ def choose(package, kib):
         env.pop("CODEX_MANAGED_BY_" + other, None)
     env.update(
         CODEX_HISTORY_IMAGE_KIB=kib,
+        CODEX_IMAGE_MODE=mode,
         CODEX_MANAGED_BY_NPM="1",
         CODEX_MANAGED_PACKAGE_ROOT=str(package),
         BOOMERANG_NPM_ROOT=str(package.parent.parent),
@@ -165,8 +176,9 @@ def build(automatic=False):
         try:
             if shutil.disk_usage(ROOT).free < 9 * rt.GIB:
                 raise RuntimeError("A clean build needs at least 9 GiB free")
-            if not shutil.which("uv"):
-                raise ValueError("Install uv before building")
+            for tool in ("uv", "cmake"):
+                if not shutil.which(tool):
+                    raise ValueError(f"Install {tool} before building")
             rt.BUILD.mkdir(exist_ok=True, mode=0o700)
             with tempfile.TemporaryDirectory(prefix="build-", dir=rt.BUILD) as tmp:
                 work = Path(tmp)
@@ -203,6 +215,7 @@ def status():
     if kib == "0":
         print("Using the official npm CLI (compression disabled)")
         return 0
+    mode = image_mode()
     npm = None
     try:
         npm = Installation.read(package)
@@ -217,18 +230,23 @@ def status():
         return 1
     print("Ready for ./boomerang run (checksums match)")
     print("Source commit:", data["release"]["commit"])
-    print("History image budget:", kib, "KiB")
+    if mode == "legacy":
+        print("Image mode: legacy, history budget", kib, "KiB")
+    else:
+        print("Image mode: stable WebP from first send (lossless or quality 85, no resizing)")
     return 0
 
 
-def test(runs):
+def test(runs, *, holdout=False):
     npm = Installation.read(npm_package())
     package = rt.RUNTIMES / npm.version
     rt.check_package(package, npm, deep=True)
     rt.BUILD.mkdir(exist_ok=True, mode=0o700)
     with tempfile.TemporaryDirectory(prefix="test-", dir=rt.BUILD) as tmp:
         work = Path(tmp)
-        rt.verify(work, package, npm, rt.build_environment(work), benchmark_runs=runs)
+        rt.verify(
+            work, package, npm, rt.build_environment(work), benchmark_runs=runs, holdout=holdout
+        )
     return 0
 
 
@@ -246,6 +264,8 @@ def main(args):
             return build()
         if args == ["verify"]:
             return test(0)
+        if args == ["holdout"]:
+            return test(0, holdout=True)
         if args[:1] == ["benchmark"] and len(args) <= 2:
             runs = int(args[1]) if len(args) == 2 else 3
             if not 1 <= runs <= 30:

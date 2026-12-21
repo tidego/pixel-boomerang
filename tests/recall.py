@@ -14,7 +14,7 @@ from pathlib import Path
 
 from aiohttp import web
 from notices import PREFIX, inspect_images
-from transport import Fixture, cli, events, generate, urls
+from transport import Fixture, cli, events, generate, original_url, urls
 
 
 def ask(identity, call_id, path, code=False):
@@ -43,7 +43,8 @@ class Recall(Fixture):
         self.code = code
         self.hashes = []
         self.refs = []
-        self.first_ref = None
+        self.first_wire = []
+        self.official_start = False
         self.schema = False
         self.failure = None
 
@@ -71,34 +72,44 @@ class Recall(Fixture):
         fresh = [digest(url) for url, ref in rows if not ref]
         previews = [ref for url, ref in rows if ref]
         self.observations.append((protocol, self.step, len(previews), len(fresh)))
-        if self.step == 1:
-            assert len(fresh) == 1 and not previews
-            self.hashes += fresh
-            return ask(identity, "call_fixture_local", self.tool_image, self.code)
-        if self.step == 2:
-            assert len(fresh) == 1 and fresh[0] != self.hashes[0]
-            self.hashes += fresh
-            assert len(previews) == (1 if protocol == "http" else 0)
-            self.first_ref = previews[0] if previews else None
+        signature = [(digest(url), ref) for url, ref in rows]
+        if self.step in (1, 2):
+            assert len(rows) == (self.step if protocol == "http" else 1)
+            if self.official_start:
+                assert not previews and fresh[-1] == self.hashes[self.step - 1]
+            else:
+                assert len(previews) == len(rows) and not fresh
+                assert rows[-1][0].startswith("data:image/webp;base64,")
+                if self.step == 2 and protocol == "http":
+                    assert signature[0] == self.first_wire[0]
+                self.first_wire.append(signature[-1])
+            if self.step == 1:
+                return ask(identity, "call_fixture_local", self.tool_image, self.code)
             return events(identity, 3)
         if self.step == 3:
             assert len(previews) == 2 and len(set(previews)) == 2 and not fresh
-            assert all(len(url) < 220 * 1024 for url, ref in rows)
+            assert all(url.startswith("data:image/webp;base64,") for url, _ in rows)
+            if not self.official_start:
+                assert signature == self.first_wire, "wire images changed on resume"
+            self.first_wire = signature
             self.refs = previews
-            if self.first_ref:
-                assert self.first_ref == previews[0], "reference changed when the chat was resumed"
             assert self.invalid_ref not in previews
             return ask(identity, "call_history_tool", self.refs[1], self.code)
+        # HTTP preserves already returned originals, including on subsequent turns.
+        # WS deltas must only contain the requested output.
+        if protocol == "http":
+            assert signature[:2] == self.first_wire
+            assert previews == self.refs
+        else:
+            assert not previews
         if self.step == 4:
             assert fresh == [self.hashes[1]], "requested tool image did not match original"
-            assert previews == (self.refs if protocol == "http" else [])
             return ask(identity, "call_history_user", self.refs[0], self.code)
         if self.step == 5:
-            assert fresh == [self.hashes[0]], "requested user image did not match original"
-            assert previews == (self.refs + [self.refs[1]] if protocol == "http" else [])
+            assert fresh == (self.hashes[::-1] if protocol == "http" else [self.hashes[0]])
             return ask(identity, "call_missing", self.invalid_ref, self.code)
         if self.step == 6:
-            assert not fresh, "invalid reference yielded an image"
+            assert fresh == (self.hashes[::-1] if protocol == "http" else [])
             result = next(
                 x["output"]
                 for x in data["input"]
@@ -128,6 +139,8 @@ async def one_recall(exe, protocol, invalid_ref=None, code=False, *, started_by=
             f.tool_image = root / "other.png"
             generate(user)
             generate(f.tool_image, 7761)
+            f.hashes = [digest(original_url(p)) for p in (user, f.tool_image)]
+            f.official_start = started_by is not None
             await cli(root, base, started_by or exe, protocol, code=code)
             if f.failure:
                 raise f.failure
@@ -177,6 +190,7 @@ async def main():
     assert old != new
     print("PASS references are scoped to the current conversation")
     await one_recall(exe, "http", old, code=True)
+    await one_recall(exe, "ws", old, code=True)
 
 
 if __name__ == "__main__":

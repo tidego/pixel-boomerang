@@ -12,7 +12,7 @@ from pathlib import Path
 
 from adapter import operation
 from cases import answer, decode, url, user
-from notices import inspect_images, split_notes
+from notices import inspect_images
 from PIL import Image, ImageDraw, ImageFont
 from PIL import __version__ as pillow_version
 from stability import resume_chain
@@ -53,22 +53,30 @@ def screen(index):
 
 
 def screen_case(images):
-    # Use exactly one acknowledged user message and one new text-only turn.
     items = [user(*images), answer(), user()]
-    output, _ = operation(items, 1536)
-    split_notes(items, output)
+    initial, _ = operation(items[:1])
+    output, _ = operation(items)
+    assert initial == output[:1]
     rows = inspect_images(output)
     assert len(rows) == len(images)
     before = sum(map(len, images))
     after = sum(len(src) for src, _ in rows)
-    sizes = [decode(src).size for src, ref in rows if ref]
+    sizes = []
+    for old, (src, ref) in zip(images, rows):
+        a, b = decode(old), decode(src)
+        assert b.size == a.size
+        if not ref:
+            assert b.convert("RGB").tobytes() == a.convert("RGB").tobytes()
+        sizes.append(b.size)
     return {
         "count": len(images),
-        "preview_sizes": sorted(set(sizes)),
+        "dimensions": sorted(set(sizes)),
         "before": before,
         "after": after,
         "saved_pct": reduction(before, after),
-        "previews": sum(ref is not None for _, ref in rows),
+        "webp": sum(src.startswith("data:image/webp;") for src, _ in rows),
+        "lossy": sum(ref is not None for _, ref in rows),
+        "changed_on_replay": 0,
     }
 
 
@@ -93,14 +101,13 @@ async def benchmark(runs):
         "platform": platform.system() + " " + platform.machine(),
         "python": platform.python_version(),
         "pillow": pillow_version,
-        "budget_kib": 1536,
+        "policy": "stable WebP, method 4, lossless then optional Q85 above 128 KiB",
         "method": "Loopback Responses mock. Data URLs, compact JSON re-serialization (json), and received JSON payload (body) in bytes before transport framing or compression.",
         "fixture": "1280x960 PNG, RGB random bytes with seed 30117",
         "screens": [screen_case(screens[:1]), screen_case(screens)],
         "runs_per_transport_pair": runs,
     }
-    assert result["screens"][0]["previews"] == 0
-    assert result["screens"][1]["previews"] > 0
+    assert all(r["webp"] == r["count"] and r["after"] < r["before"] for r in result["screens"])
     for mode in ("drop", "fallback"):
         rows = []
         formats = set()
@@ -112,17 +119,21 @@ async def benchmark(runs):
                 exe = cli if patched else stock
                 obs[patched] = replay(await one(exe, mode, patched, quiet=True))
             (start1, full1), (start2, full2) = obs[False], obs[True]
-            assert start1["image_hashes"] == start2["image_hashes"] == full1["image_hashes"]
+            assert start1["image_hashes"] == full1["image_hashes"]
+            assert start2["image_hashes"] == full2["image_hashes"]
+            assert start2["notices"] == full2["notices"]
             assert full1["transport"] == full2["transport"] == ("ws" if mode == "drop" else "http")
             formats.add((start1["formats"][0], full2["formats"][0]))
-            assert start1["formats"] == start2["formats"] == full1["formats"]
+            assert start1["formats"] == full1["formats"]
+            assert start2["formats"] == full2["formats"]
             assert full1["body_bytes"] > full2["body_bytes"] > full2["images"][0]
             rows.append(
                 {
                     "official_body": full1["body_bytes"],
                     "patched_body": full2["body_bytes"],
                     "body_saved_pct": reduction(full1["body_bytes"], full2["body_bytes"]),
-                    "first_image": start1["images"][0],
+                    "first_official_image": start1["images"][0],
+                    "first_patched_image": start2["images"][0],
                     "official_image": full1["images"][0],
                     "patched_image": full2["images"][0],
                     "official_json": full1["bytes"],
@@ -133,7 +144,7 @@ async def benchmark(runs):
             )
         assert len(formats) == 1
         result[mode] = {key: summary([r[key] for r in rows]) for key in rows[0]}
-        result[mode]["original_format"], result[mode]["preview_format"] = formats.pop()
+        result[mode]["original_format"], result[mode]["patched_format"] = formats.pop()
     result["resume_chain"] = await resume_chain(cli, stock)
     print(json.dumps(result, indent=2))
 

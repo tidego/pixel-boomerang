@@ -7,7 +7,7 @@
   "patches": {
     "core/src/client.rs": [
       "78672ea7086b316dce7ae7b4d5af25376ebd2af0fe9cd86adfd76a40a79a55f6",
-      "82b5b4a71214ab613fc8c1dd3c433f341980a53650663aca50c66ec204d37161"
+      "3a259fb48a67fc5aa244536db40c453da0e45a9a7ff138de4994472ac40c03af"
     ],
     "core/src/tools/handlers/view_image.rs": [
       "ed2beb7d809b8cd4f96b6ee081188c94444a2154580a0fe9d2b700a434d3f355",

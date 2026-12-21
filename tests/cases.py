@@ -1,13 +1,16 @@
-"""In-memory invariants for the exact native replay module, using generated test data."""
+"""Legacy history budget invariants for the native module, using generated test data."""
 
 import base64
 import io
 import random
 import unittest
+from functools import partial
 
-from adapter import operation
+import adapter
 from notices import inspect_images, is_note, split_notes
 from PIL import Image, ImageChops, ImageDraw, ImageStat
+
+operation = partial(adapter.operation, mode="legacy")
 
 
 def url(im, fmt="PNG", **kw):

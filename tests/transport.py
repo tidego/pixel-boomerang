@@ -162,7 +162,11 @@ def generate(path, seed=30117):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-async def cli(root, base, exe, mode, resume=False, budget=1536, code=False):
+def original_url(path):
+    return "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+
+
+async def cli(root, base, exe, mode, resume=False, budget=1536, code=False, legacy=False):
     env = {k: os.environ[k] for k in ["PATH", "LANG", "TMPDIR", "USER"] if k in os.environ}
     env.update(
         HOME=str(root),
@@ -176,6 +180,8 @@ async def cli(root, base, exe, mode, resume=False, budget=1536, code=False):
         TERM="dumb",
         RUST_LOG="warn",
     )
+    if legacy:
+        env["CODEX_IMAGE_MODE"] = "legacy"
     provider = (
         'model_providers.loop={name="local fixture",base_url="'
         + base
@@ -229,7 +235,7 @@ async def cli(root, base, exe, mode, resume=False, budget=1536, code=False):
         )
 
 
-async def one(exe, mode, patched, *, quiet=False):
+async def one(exe, mode, patched, *, quiet=False, legacy=False):
     f = Fixture(mode)
     app = web.Application(client_max_size=64 << 20)
     app.router.add_route("*", "/v1/responses", f.handle)
@@ -244,18 +250,20 @@ async def one(exe, mode, patched, *, quiet=False):
             root = Path(td).resolve()
             (root / "codex").mkdir()
             orig = generate(root / "probe.png")
+            original = original_url(root / "probe.png")
+            source_hash = hashlib.sha256(original.encode()).hexdigest()
             if mode == "tool":
                 f.tool_image = root / "probe.png"
-            await cli(root, base, exe, mode)
+            await cli(root, base, exe, mode, legacy=legacy)
             assert f.step == 3
             cutoff = len(f.observations)
-            await cli(root, base, exe, mode, resume=True)
+            await cli(root, base, exe, mode, resume=True, legacy=legacy)
             assert (
                 f.step == 4
                 and orig == hashlib.sha256((root / "probe.png").read_bytes()).hexdigest()
             )
             frames = [x for x in f.observations if x["images"]]
-            assert frames and len(frames[0]["images"]) == 1 and frames[0]["images"][0] > 1536 * 1024
+            assert frames and len(frames[0]["images"]) == 1 and len(original) > 1536 * 1024
             assert any(x["images"] for x in f.observations[cutoff:])
             fresh = frames[0]["images"][0]
             if mode == "http":
@@ -284,15 +292,23 @@ async def one(exe, mode, patched, *, quiet=False):
                 after = f.observations[dropped:cutoff]
                 assert after[0]["mode"] == "full" and after[0]["images"]
                 assert any(x["mode"] == "delta" and not x["images"] for x in after[1:])
-            assert not frames[0]["notices"]
             assert all(not o["notices"] for o in f.observations if not o["images"])
-            for x in frames[1:]:
-                assert len(x["notices"]) == (1 if patched else 0)
-                if patched:
-                    assert 0 < x["images"][0] < fresh // 3
-                else:
-                    assert x["image_hashes"] == frames[0]["image_hashes"]
-            # Verify saved history still holds the first model-visible image.
+            if patched and not legacy:
+                assert 0 < fresh < len(original) // 2
+                assert frames[0]["formats"] == ["WEBP 1280x960"]
+                assert len(frames[0]["notices"]) == 1
+                for row in frames:
+                    assert row["image_hashes"] == frames[0]["image_hashes"]
+                    assert row["notices"] == frames[0]["notices"]
+            else:
+                assert not frames[0]["notices"] and frames[0]["image_hashes"] == [source_hash]
+                for x in frames[1:]:
+                    assert len(x["notices"]) == (1 if patched else 0)
+                    if patched:
+                        assert 0 < x["images"][0] < fresh // 3
+                    else:
+                        assert x["image_hashes"] == [source_hash]
+            # Verify saved history still holds the original supplied to Codex.
             saved = set()
             for p in (root / "codex/sessions").rglob("*.jsonl"):
                 with p.open("rb") as file:
@@ -303,13 +319,13 @@ async def one(exe, mode, patched, *, quiet=False):
                             for url in urls({"input": [event["payload"]]}):
                                 saved.add(hashlib.sha256(url.encode()).hexdigest())
             # No historical preview was persisted, including in the resumed rollout.
-            assert saved == set(frames[0]["image_hashes"])
+            assert saved == {source_hash}
     finally:
         await runner.cleanup()
         if not quiet:
             print(
                 mode,
-                "patched" if patched else "stock",
+                ("legacy" if legacy else "webp") if patched else "stock",
                 [
                     (
                         o["transport"],
@@ -338,6 +354,8 @@ async def main():
     opt = ap.parse_args()
     for mode in ["http", "ws", "drop", "fallback", "tool"] if opt.mode == "all" else [opt.mode]:
         await one(opt.exe.resolve(), mode, not opt.stock)
+    if opt.mode == "all" and not opt.stock:
+        await one(opt.exe.resolve(), "drop", True, legacy=True)
 
 
 if __name__ == "__main__":
