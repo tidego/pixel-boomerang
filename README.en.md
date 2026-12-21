@@ -8,24 +8,42 @@ This independent source patch encodes images locally. It uses no separate file u
 
 **Community link** [LINUX DO](https://linux.do/)
 
-## One-click installation with a coding agent
+## A prompt for ChatGPT or a local coding agent
 
-Copy this prompt into a coding agent that can run commands on your Mac. [中文说明](README.md)
+Paste the prompt into ChatGPT or a local coding agent. [中文说明](README.md)
+
+- **In ChatGPT on the web or in the app**, the assistant can walk you through preparing smaller copies before upload. The prompt cannot automatically compress attachments or rewrite your chat history.
+- **If you use Codex CLI in a terminal**, a local agent can install the patch for you. ChatGPT can also guide you through the commands. Choose this option even if you [sign in to Codex CLI with ChatGPT](https://developers.openai.com/codex/auth/).
 
 ```text
-Install Pixel Boomerang for my Codex CLI and enable automatic rebuilds after Codex updates.
+Help me reduce the size of my image uploads. Follow only the section that matches how I send images.
+If you're running as Codex CLI on my Mac and I haven't specified another target, proceed with installation.
+If the target is still unclear, ask where I send images and what device I use.
+
+[I send images in a ChatGPT conversation]
+Show me how to make smaller copies with tools on my device before uploading. Keep my originals.
+Don't ask me to upload the originals first. For text screenshots, crop irrelevant areas, keep the context and small text legible, and save as PNG. For photos, try JPEG.
+Show me how to compare size and clarity. Use the copy only if it's smaller and important details remain clear.
+Number images in the order I send them. If a detail is unclear, tell me which image and region you need. Ask for just that close-up.
+Stop here and skip the installation steps.
+
+[I use Codex CLI in a terminal]
+Help me install Pixel Boomerang and enable automatic rebuilds after Codex updates.
+If you can access my Mac's terminal, run the steps there. Otherwise give me one block of commands at a time and wait for my redacted output.
+Don't install in a cloud sandbox or ask for keys or credentials.
+Check for an Apple Silicon Mac and a global npm install of @openai/codex. A fresh build needs at least 9 GiB free.
 Clone https://github.com/tidego/pixel-boomerang.git into ~/.local/share/pixel-boomerang.
 If it exists, check the origin and keep local edits. If main is clean, update it with git pull --ff-only.
-Check the system, CMake and disk space. If status reports an older encoder, follow the README to move that runtime to a backup first.
-Review the scripts. Use my package manager for missing build tools. Avoid sudo.
-Keep my codex command and settings intact. Run this in the checkout and wait for it to finish.
+Enter the checkout. Review the scripts and the README. Use my package manager for missing build tools. Avoid sudo and keep my codex command and settings intact.
+If ./boomerang status reports an older encoder, follow the README to move that runtime to a backup first.
+Run this and wait for it to finish.
 ./boomerang build && ./boomerang auto on && ./boomerang status
 Check for Ready for ./boomerang run, Image mode: stable WebP and Automatic builds: on.
-Check ./boomerang run --version. If the patch is not ready, explain what failed.
+Check ./boomerang run --version. Confirm success only from the output on my Mac. Explain any failure.
 Give me copyable commands to start, resume a conversation and switch back to the official CLI.
 ```
 
-This prompt builds the patch locally and opts into automatic rebuilds after Codex updates. The tested setup is **Codex CLI 0.179.0 installed globally with npm on an Apple Silicon Mac**. Allow at least 9 GiB of free space for a fresh build. Manual installation leaves automatic rebuilds off.
+Automatic compression, original image recall and the measurements below apply only to the patched CLI. We tested **Codex CLI 0.179.0 installed globally with npm on an Apple Silicon Mac**. In a ChatGPT conversation the numbers simply identify which image needs a close-up. [ChatGPT image inputs FAQ](https://help.openai.com/en/articles/8400551-chatgpt-image-inputs-faq)
 
 ## Several screenshots in one task
 
@@ -44,7 +62,7 @@ Each conversion must save more than 384 bytes of the inline data URL. The patch 
 
 The older policy adjusted previews as the history grew. Adding another screenshot could change an earlier one. The default policy now keeps that part of the prompt stable from the start. [OpenAI's prompt caching guide](https://developers.openai.com/api/docs/guides/prompt-caching) explains that reuse depends on matching the rendered prefix, which includes instructions, tools and other inputs.
 
-Switching from the official CLI or the older policy can change existing image parts once. The local tests below compare image parts, detail settings and recall text. They cannot measure server-side cache hits.
+Switching from the official CLI or the older policy can change existing image parts once. When switching between WebSocket and HTTP, the OpenAI API's `image.context_compression` setting for tool images can also affect cache reuse. The patch leaves that setting alone. The local tests below compare image parts, detail settings and recall text. They cannot measure server-side cache hits.
 
 ### What if the model needs to read small text?
 
@@ -119,7 +137,7 @@ The default is `CODEX_IMAGE_MODE=webp`. Positive budgets only affect `legacy` mo
 
 ## After a Codex update
 
-Manual installation leaves automatic rebuilds off. The agent prompt above opts in. Run the following commands from the Pixel Boomerang checkout.
+Manual installation leaves automatic rebuilds off. The Codex CLI section of the prompt above opts in. Run the following commands from the Pixel Boomerang checkout.
 
 ```sh
 ./boomerang auto on

@@ -8,24 +8,42 @@
 
 **友情链接**　[LINUX DO 社区](https://linux.do/)
 
-## 让 Agent 一键安装
+## 给 ChatGPT 或本机 Agent 的提示词
 
-把下面的提示词复制给能操作本机终端的 Agent。 [English](README.en.md)
+把下面这段话复制给 ChatGPT 或本机 Agent。 [English](README.en.md)
+
+- **在 ChatGPT 网页或 App 里发图**，助手会教你在上传前缩小图片。提示词无法自动压缩附件，也无法改写已发送的聊天记录。
+- **在终端里用 Codex CLI**，把提示词交给本机 Agent 即可一键安装。也可以让 ChatGPT 逐步指导你安装。[用 ChatGPT 账号登录 Codex CLI](https://developers.openai.com/codex/auth/) 也选这一项。
 
 ```text
-请给我的 Codex CLI 安装 Pixel Boomerang，并开启升级后自动重建。
+请帮我减少发图时的上传量。只执行符合我使用场景的一项。
+如果你正在我的 Mac 上以 Codex CLI 运行，且我没指定其他目标，直接执行安装步骤。
+如果仍不清楚我想优化哪个应用，先问我在哪里发图、用什么设备。
+
+【在 ChatGPT 聊天框发图】
+请教我用设备自带的工具在上传前缩小图片，保留原图。无需先把原图发给你。
+文字截图优先裁掉无关区域，保留必要上下文和清晰小字，保存为 PNG。照片可用 JPEG。
+教我比较文件大小和清晰度。副本更小且细节清楚时才用它。
+收到图片后按顺序编号。看不清时，告诉我哪张图的哪个区域需要放大，只让我补那一块。
+到此结束，跳过下面的安装步骤。
+
+【在终端使用 Codex CLI】
+请帮我安装 Pixel Boomerang，并开启 Codex 升级后自动重建。
+能操作我的 Mac 终端就直接执行。否则每次给我一组可复制的命令，等我贴回脱敏结果再继续。
+不要在云端沙箱里代装，不要让我提供密钥或登录凭据。
+先确认是 Apple Silicon Mac，已通过 npm 全局安装 @openai/codex。全新构建至少需要 9 GiB 可用空间。
 从 https://github.com/tidego/pixel-boomerang.git 克隆到 ~/.local/share/pixel-boomerang。
 目录已存在时先核对来源，保留本地改动。仅在 main 分支干净时用 git pull --ff-only 更新。
-按 README 检查系统、CMake 和可用空间。若 status 明确提示旧编码器，请先把对应的旧程序目录移到备份位置。
-检查构建脚本，用现有包管理器补齐构建依赖。勿用 sudo，保留原 codex 命令和配置。
-进入仓库，等待以下命令完成。
+进入仓库，按 README 检查构建脚本和依赖，用现有包管理器补齐依赖。勿用 sudo，保留原 codex 命令和配置。
+若 ./boomerang status 明确提示旧编码器，请按 README 先备份并移走对应的旧程序目录。
+执行以下命令并等待完成。
 ./boomerang build && ./boomerang auto on && ./boomerang status
 确认状态包含 Ready for ./boomerang run、Image mode: stable WebP 和 Automatic builds: on。
-用 ./boomerang run --version 核对版本。未就绪时请说明原因。
+用 ./boomerang run --version 核对版本。只根据本机实际输出判断是否成功，未就绪时请说明原因。
 完成后给我可直接复制的启动、恢复会话和切回官方版的命令。
 ```
 
-这段提示词会让 Agent 在本机编译补丁，并开启 Codex 升级后的自动重建。已验证的环境是 **Apple Silicon Mac、npm 全局安装的 Codex CLI 0.179.0**。首次构建至少需要 9 GiB 可用空间。手动安装时可以保持自动重建关闭。
+下面的自动压缩、按编号取回原图和测试数据都只适用于补丁版 Codex CLI。我们在 **Apple Silicon Mac、npm 全局安装的 Codex CLI 0.179.0** 上做了验证。ChatGPT 聊天框里的图片编号仅用于说明要补哪一张图。[ChatGPT 图片输入说明](https://help.openai.com/en/articles/8400551-chatgpt-image-inputs-faq)
 
 ## 同一轮任务里连续看图
 
@@ -44,7 +62,7 @@
 
 旧版根据历史图片总量调整预览，后面多一张图，前面的图也会跟着变。新版默认从首次发送就固定每张图的处理方式，避免这类变化。根据 [OpenAI 的提示缓存说明](https://developers.openai.com/api/docs/guides/prompt-caching)，模型需要匹配相同的上下文前缀才能复用缓存。工具定义、指令和其他输入也会影响匹配。
 
-从官方版或旧版切换过来时，历史图片会按新规则重新处理一次，切换前的缓存命中率没有保证。下面的本地测试比较图片字段、细节设置和取图提示，无法测出服务端的 KV 缓存命中率。
+从官方版或旧版切换过来时，历史图片会按新规则重新处理一次。OpenAI API 在 WebSocket 和 HTTP 之间切换时，工具图片的上下文压缩设置 `image.context_compression` 也会影响缓存复用。补丁不改这个设置。下面的本地测试比较图片字段、细节设置和取图提示，无法测出服务端的 KV 缓存命中率。
 
 ### 需要看清小字时怎么办
 
@@ -119,7 +137,7 @@ cd "$HOME/.local/share/pixel-boomerang" &&
 
 ## Codex 升级后
 
-手动安装默认关闭自动重建。开头的 Agent 提示词会明确开启它。以下命令均在 Pixel Boomerang 仓库目录中执行。
+手动安装默认关闭自动重建。开头提示词中的 Codex CLI 安装步骤会开启它。以下命令均在 Pixel Boomerang 仓库目录中执行。
 
 ```sh
 ./boomerang auto on
