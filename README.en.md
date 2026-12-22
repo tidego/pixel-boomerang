@@ -8,42 +8,74 @@ This independent source patch encodes images locally. It uses no separate file u
 
 **Community link** [LINUX DO](https://linux.do/)
 
-## A prompt for ChatGPT or a local coding agent
+## Install for ChatGPT desktop or Codex CLI
 
-Paste the prompt into ChatGPT or a local coding agent. [中文说明](README.md)
+Paste this prompt into an agent with access to your Mac's terminal. [中文说明](README.md)
 
-- **In ChatGPT on the web or in the app**, the assistant can walk you through preparing smaller copies before upload. The prompt cannot automatically compress attachments or rewrite your chat history.
-- **If you use Codex CLI in a terminal**, a local agent can install the patch for you. ChatGPT can also guide you through the commands. Choose this option even if you [sign in to Codex CLI with ChatGPT](https://developers.openai.com/codex/auth/).
+- **Local Codex projects in ChatGPT for Mac** can try the [experimental launcher](#try-a-local-codex-project-in-chatgpt-for-mac). Only inline images sent through the patched local Codex service qualify.
+- **Codex CLI in a terminal** uses the regular Pixel Boomerang launcher. Signing in with ChatGPT works here too.
+
+[ChatGPT desktop](https://help.openai.com/en/articles/20001276-moving-to-the-new-chatgpt-desktop-app) includes Chat, Work and Codex. Uploads from Chat, Work and cloud tasks are unverified. The app name alone doesn't tell you which service handles an image.
 
 ```text
-Help me reduce the size of my image uploads. Follow only the section that matches how I send images.
-If you're running as Codex CLI on my Mac and I haven't specified another target, proceed with installation.
-If the target is still unclear, ask where I send images and what device I use.
+Install Pixel Boomerang on my Mac to reduce the size of images sent by Codex.
+Identify whether I use a local Codex project in ChatGPT desktop or Codex CLI in a terminal.
+If the target is clear, proceed. If I only said ChatGPT, ask whether I use Chat, Work or Codex.
+For Chat, Work or cloud tasks, explain that these paths are unverified and skip installation.
 
-[I send images in a ChatGPT conversation]
-Show me how to make smaller copies with tools on my device before uploading. Keep my originals.
-Don't ask me to upload the originals first. For text screenshots, crop irrelevant areas, keep the context and small text legible, and save as PNG. For photos, try JPEG.
-Show me how to compare size and clarity. Use the copy only if it's smaller and important details remain clear.
-Number images in the order I send them. If a detail is unclear, tell me which image and region you need. Ask for just that close-up.
-Stop here and skip the installation steps.
-
-[I use Codex CLI in a terminal]
-Help me install Pixel Boomerang and enable automatic rebuilds after Codex updates.
-If you can access my Mac's terminal, run the steps there. Otherwise give me one block of commands at a time and wait for my redacted output.
-Don't install in a cloud sandbox or ask for keys or credentials.
-Check for an Apple Silicon Mac and a global npm install of @openai/codex. A fresh build needs at least 9 GiB free.
+Run the steps in my Mac's terminal if you have access. Otherwise guide me one step at a time and wait for redacted output. Don't install in a cloud sandbox or ask for credentials.
+Check for an Apple Silicon Mac. A fresh build needs at least 9 GiB free.
 Clone https://github.com/tidego/pixel-boomerang.git into ~/.local/share/pixel-boomerang.
 If it exists, check the origin and keep local edits. If main is clean, update it with git pull --ff-only.
-Enter the checkout. Review the scripts and the README. Use my package manager for missing build tools. Avoid sudo and keep my codex command and settings intact.
-If ./boomerang status reports an older encoder, follow the README to move that runtime to a backup first.
-Run this and wait for it to finish.
+Enter the checkout. Follow the README to review the build scripts and install missing dependencies. Avoid sudo. Preserve my codex command, account and settings.
+Reuse an existing npm installation of @openai/codex. For a desktop-only setup without a global CLI, use the README's private npm prefix.
+If ./boomerang status reports an older encoder, follow the README to move the matching runtime to a backup first.
+Run these commands to build and enable automatic rebuilds after npm Codex updates. Wait for completion.
 ./boomerang build && ./boomerang auto on && ./boomerang status
 Check for Ready for ./boomerang run, Image mode: stable WebP and Automatic builds: on.
-Check ./boomerang run --version. Confirm success only from the output on my Mac. Explain any failure.
-Give me copyable commands to start, resume a conversation and switch back to the official CLI.
+Check ./boomerang run --version. If a step fails, show the reason and stop.
+
+For the terminal, give me commands to start, resume a session and switch back to the official CLI.
+For local Codex projects in ChatGPT desktop, run ./boomerang desktop check && ./boomerang desktop verify.
+Report the bundled and patched versions and test results. Leave the app bundle and global environment intact. Never force-quit the app.
+Tell me to save my work, quit ChatGPT fully, then run ./boomerang desktop run from this checkout.
+To revert, quit and reopen from the original icon. Distinguish server checks from an actual chat upload.
 ```
 
-Automatic compression, original image recall and the measurements below apply only to the patched CLI. We tested **Codex CLI 0.179.0 installed globally with npm on an Apple Silicon Mac**. In a ChatGPT conversation the numbers simply identify which image needs a close-up. [ChatGPT image inputs FAQ](https://help.openai.com/en/articles/8400551-chatgpt-image-inputs-faq)
+## Try a local Codex project in ChatGPT for Mac
+
+**Experimental, Apple Silicon Macs only.** Install ChatGPT at `/Applications/ChatGPT.app`. If you already use npm Codex, follow the prompt above or the [manual instructions](#manual-installation).
+
+**If you only have ChatGPT**, install the official Codex package under a private npm prefix. Prepare the [build tools](#manual-installation), clone the repository and run this in the checkout. The explicit prefix keeps the package inside the project and leaves your usual commands intact. If that directory already exists, verify its origin and version and skip the install command.
+
+```sh
+npm install --global --prefix "$PWD/.state/desktop-npm" --ignore-scripts --no-audit --no-fund @openai/codex@0.179.0
+export BOOMERANG_NPM_ROOT="$PWD/.state/desktop-npm/lib/node_modules"
+./boomerang build && ./boomerang status
+```
+
+The export applies to this terminal session. Later, `desktop` commands find the private package automatically. Update that package manually and repeat the export and build commands after an update.
+
+**Check the local service.** Run these commands from the checkout. ChatGPT can stay open.
+
+```sh
+./boomerang desktop check
+./boomerang desktop verify
+```
+
+`check` verifies the app signature, runtime files and startup configuration of both local servers. `verify` sends synthetic images to a loopback server in temporary test environments. Downloading the test dependencies requires a network connection. Neither command opens the desktop window or sends your chats.
+
+After both checks pass, save your work and quit ChatGPT with ⌘Q. Run the following command, select **Codex** and open a project on this Mac.
+
+```sh
+~/.local/share/pixel-boomerang/boomerang desktop run
+```
+
+The [launcher](src/desktop.py) sets `CODEX_CLI_PATH` and image settings for this launch only. It leaves the original app, signature and global environment intact. It won't terminate an existing session. The message `patched Codex child` confirms the app started a patched process. Whether it handles a particular attachment depends on the task and the input type. File IDs and external URLs pass through unchanged.
+
+**To revert**, quit with ⌘Q and open ChatGPT from the original icon. Repeat the checks after app or npm updates. The runtime override has no documented compatibility guarantee. Users have reported [issues with browser and computer use on custom builds](https://github.com/openai/codex/issues/34583).
+
+**Local service test.** We compared the Codex 0.178.0-alpha.5 bundled with ChatGPT 26.1212.21740 against patched Codex 0.179.0. The [probe](tests/desktop_probe.py) used the [app-server protocol](https://developers.openai.com/codex/app-server/) to send one local PNG, one inline PNG and a text-only message. The WebSocket requests included 1, 1 and 0 images respectively. The first image dropped from 4,918,238 to 1,226,907 bytes, down 75.05%. On HTTP replay, each image matched its first send. An end-to-end upload through the desktop window remains unverified.
 
 ## Several screenshots in one task
 
@@ -104,7 +136,7 @@ The tests used npm-installed Codex CLI 0.179.0 on an Apple Silicon Mac with no r
 
 ## Manual installation
 
-You need Xcode Command Line Tools, Git, CMake, Node.js, npm, Python 3.14, [uv](https://docs.astral.sh/uv/) and a global npm installation of `@openai/codex`. The builder targets Apple Silicon Macs. The desktop app, editor extensions and remote daemons are outside the tested scope.
+You need Xcode Command Line Tools, Git, CMake, Node.js, npm, Python 3.14 and [uv](https://docs.astral.sh/uv/). The instructions below assume a global npm installation of `@openai/codex`. Desktop-only users can use the private npm prefix above. The builder targets Apple Silicon Macs. Desktop testing covers the local app-server protocol. Editor extensions and remote daemons are unverified.
 
 The first build downloads source code, the Rust toolchain, libwebp and other dependencies, then compiles and tests locally. Allow at least 9 GiB of free space and tens of minutes. The disk requirement also applies to rebuilds after updates.
 
@@ -137,7 +169,7 @@ The default is `CODEX_IMAGE_MODE=webp`. Positive budgets only affect `legacy` mo
 
 ## After a Codex update
 
-Manual installation leaves automatic rebuilds off. The Codex CLI section of the prompt above opts in. Run the following commands from the Pixel Boomerang checkout.
+Manual installation leaves automatic rebuilds off. The installation prompt opts into rebuilds after npm updates. Updating the desktop app alone does not trigger a rebuild. Run the following commands from the Pixel Boomerang checkout.
 
 ```sh
 ./boomerang auto on

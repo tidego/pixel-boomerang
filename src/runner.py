@@ -25,6 +25,9 @@ HELP = """Pixel Boomerang — smaller history images for the Codex CLI
   ./boomerang verify                Re-run local integration tests
   ./boomerang benchmark [RUNS]      Compare official and patched reconnects (1–30)
   ./boomerang holdout               Test 96 generated images (Menlo and Tesseract)
+  ./boomerang desktop check         Check ChatGPT for Mac and both local servers
+  ./boomerang desktop verify        Compare desktop app servers using synthetic images
+  ./boomerang desktop run           Try the patched local Codex for one app launch
 
 Plain codex remains unchanged. CODEX_HISTORY_IMAGE_KIB=0 selects npm.
 CODEX_IMAGE_MODE=webp (default) encodes on first send. Use legacy for the history budget.
@@ -260,6 +263,10 @@ def main(args):
             return 0
         if args == ["status"]:
             return status()
+        if args in (["desktop", "check"], ["desktop", "verify"], ["desktop", "run"]):
+            from desktop import desktop
+
+            return desktop(args[1])
         if args == ["build"]:
             return build()
         if args == ["verify"]:

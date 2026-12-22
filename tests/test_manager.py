@@ -18,6 +18,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import apply
+import desktop
 import runner
 import runtime as rt
 import upstream as up
@@ -38,6 +39,89 @@ def fixture_source(rel):
         elif line[:1] != b"+":
             raw.extend(line[1:])
     return bytes(raw)
+
+
+class DesktopTests(unittest.TestCase):
+    def setUp(self):
+        self.exe = Path("/test directory/runtime/bin/codex")
+        self.overrides = {
+            "CODEX_CLI_PATH": str(self.exe),
+            "CODEX_IMAGE_MODE": "webp",
+            "CODEX_HISTORY_IMAGE_KIB": "1536",
+        }
+        self.enterContext(contextlib.redirect_stdout(io.StringIO()))
+        self.enterContext(patch.dict(os.environ, {}, clear=True))
+        self.enterContext(
+            patch.object(desktop, "check", return_value=(None, "26", self.exe, self.overrides))
+        )
+
+    def test_cli_alone_is_not_a_patched_desktop(self):
+        app = desktop.CONTENTS / "MacOS/ChatGPT"
+        table = f"100 1 {app}\n110 1 {self.exe}\n"
+        with patch.object(subprocess, "check_output", return_value=table):
+            self.assertEqual(desktop.process_state(self.exe), "running")
+        with patch.object(subprocess, "check_output", return_value=table + f"120 100 {self.exe}\n"):
+            self.assertEqual(desktop.process_state(self.exe), "patched")
+
+    def test_private_npm_applies_only_to_desktop_and_respects_explicit_root(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(rt, "STATE", Path(tmp)):
+            private = rt.STATE / "desktop-npm/lib/node_modules/@openai/codex"
+            private.mkdir(parents=True)
+            with patch.object(desktop, "npm_package", return_value=self.exe) as lookup:
+                self.assertEqual(desktop.desktop_package(), private.resolve())
+                lookup.assert_not_called()
+                with patch.dict(os.environ, BOOMERANG_NPM_ROOT="/explicit"):
+                    self.assertEqual(desktop.desktop_package(), self.exe)
+                private.rmdir()
+                self.assertEqual(desktop.desktop_package(), self.exe)
+
+    def test_no_launch_from_check_or_while_running(self):
+        with (
+            patch.object(subprocess, "run") as launch,
+            patch.object(desktop, "process_state", side_effect=["stopped", "running", "patched"]),
+        ):
+            self.assertEqual(runner.main(["desktop", "check"]), 0)
+            with self.assertRaisesRegex(ValueError, "Quit ChatGPT"):
+                desktop.desktop("run")
+            self.assertEqual(desktop.desktop("run"), 0)
+            launch.assert_not_called()
+
+    def test_single_launch_environment_and_observed_child(self):
+        with (
+            patch.object(subprocess, "run") as launch,
+            patch.object(desktop.time, "sleep"),
+            patch.object(desktop, "process_state", side_effect=["stopped", "patched", "patched"]),
+        ):
+            self.assertEqual(runner.main(["desktop", "run"]), 0)
+            launch.assert_called_once_with(
+                [
+                    "/usr/bin/open",
+                    "--env",
+                    f"CODEX_CLI_PATH={self.exe}",
+                    "--env",
+                    "CODEX_IMAGE_MODE=webp",
+                    "--env",
+                    "CODEX_HISTORY_IMAGE_KIB=1536",
+                    "-a",
+                    desktop.APP,
+                ],
+                check=True,
+                timeout=15,
+            )
+            self.assertNotIn("CODEX_CLI_PATH", os.environ)
+
+    def test_unconfirmed_launch_and_disabled_mode(self):
+        with (
+            patch.object(desktop, "process_state", return_value="stopped"),
+            patch.object(subprocess, "run") as launch,
+            patch.object(desktop.time, "monotonic", side_effect=[0, 22]),
+        ):
+            with patch.dict(os.environ, CODEX_HISTORY_IMAGE_KIB="0"):
+                with self.assertRaisesRegex(ValueError, "disabled"):
+                    desktop.desktop("run")
+            launch.assert_not_called()
+            with self.assertRaisesRegex(RuntimeError, "No patched child"):
+                desktop.desktop("run")
 
 
 class ReleaseTests(unittest.TestCase):
@@ -226,6 +310,27 @@ class LauncherTests(unittest.TestCase):
         command.write_bytes(b"modified")
         self.assertEqual(runner.choose(self.package, "1536")[0], self.stock)
         with self.assertRaises(ValueError):
+            rt.check_package(self.target, self.npm, deep=True)
+
+    def test_ctime_only_change_requires_original_digest_and_safe_permissions(self):
+        self.promote()
+        command = self.target / "bin/codex"
+        receipt = self.target / "verified.json"
+        saved = receipt.read_bytes()
+        before = command.stat()
+        command.chmod(0o744)
+        self.assertNotEqual(before.st_ctime_ns, command.stat().st_ctime_ns)
+        with patch.object(rt, "digest", wraps=rt.digest) as hashed:
+            self.assertEqual(runner.choose(self.package, "1536")[0], command)
+            hashed.assert_called_once_with(command)
+        self.assertEqual(receipt.read_bytes(), saved)
+        command.chmod(0o722)
+        self.assertEqual(runner.choose(self.package, "1536")[0], self.stock)
+        command.chmod(0o700)
+        command.write_bytes(command.read_bytes().replace(b"42", b"43"))
+        os.utime(command, ns=(before.st_atime_ns, before.st_mtime_ns))
+        self.assertEqual(runner.choose(self.package, "1536")[0], self.stock)
+        with self.assertRaisesRegex(ValueError, "Checksum mismatch"):
             rt.check_package(self.target, self.npm, deep=True)
 
     def test_deep_check_detects_different_resources(self):

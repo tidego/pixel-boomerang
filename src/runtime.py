@@ -74,10 +74,20 @@ def check_package(package, npm, deep=False):
         raise ValueError("The npm and local package manifests differ")
     for rel in EXES:
         path = package / rel
-        if fingerprint(path) != receipt["files"][rel]["identity"]:
+        expected = receipt["files"][rel]
+        current = fingerprint(path)
+        identity = expected["identity"]
+        if not isinstance(identity, list) or len(identity) != 4 or current[:3] != identity[:3]:
             raise ValueError("Executable changed since verification: " + rel)
-        if deep and digest(path) != receipt["files"][rel]["sha256"]:
-            raise ValueError("Checksum mismatch: " + rel)
+        if current != identity:
+            # macOS file metadata can change ctime without changing the bytes.
+            # Never refresh the stored fingerprint or trust a new digest.
+            st = path.stat()
+            if st.st_uid != os.getuid() or st.st_nlink != 1 or st.st_mode & 0o6022:
+                raise ValueError("Unexpected executable permissions or links: " + rel)
+        if deep or current != identity:
+            if digest(path) != expected["sha256"] or fingerprint(path) != current:
+                raise ValueError("Checksum mismatch or change during verification: " + rel)
     if deep:
         if resources(package) != resources(npm.vendor):
             raise ValueError("The npm and local resources differ")
@@ -166,9 +176,9 @@ def run_step(cmd, env, limit, npm, automatic=False):
                 return
             except subprocess.TimeoutExpired:
                 if time.monotonic() > deadline:
-                    raise TimeoutError("Timed out waiting for " + str(cmd[0]))
+                    raise TimeoutError("Timed out waiting for " + str(cmd[0])) from None
                 if shutil.disk_usage(ROOT).free < 2 * GIB:
-                    raise RuntimeError("Stopped to keep 2 GiB free")
+                    raise RuntimeError("Stopped to keep 2 GiB free") from None
                 ensure_current(npm, automatic)
     finally:
         if proc.poll() is None:

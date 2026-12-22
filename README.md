@@ -8,42 +8,74 @@
 
 **友情链接**　[LINUX DO 社区](https://linux.do/)
 
-## 给 ChatGPT 或本机 Agent 的提示词
+## 给 ChatGPT 桌面客户端和 Codex CLI 的安装提示词
 
-把下面这段话复制给 ChatGPT 或本机 Agent。 [English](README.en.md)
+把下面这段话复制给能操作 Mac 终端的 Agent。 [English](README.en.md)
 
-- **在 ChatGPT 网页或 App 里发图**，助手会教你在上传前缩小图片。提示词无法自动压缩附件，也无法改写已发送的聊天记录。
-- **在终端里用 Codex CLI**，把提示词交给本机 Agent 即可一键安装。也可以让 ChatGPT 逐步指导你安装。[用 ChatGPT 账号登录 Codex CLI](https://developers.openai.com/codex/auth/) 也选这一项。
+- **ChatGPT 桌面客户端里的 Codex 本机项目**可以试用[单次启动](#在-chatgpt-桌面客户端里试用)。补丁只处理经过本地 Codex 服务的内嵌图片。
+- **终端里的 Codex CLI** 直接使用补丁启动器。用 ChatGPT 账号登录也适用。
+
+[新版 ChatGPT 桌面客户端](https://help.openai.com/en/articles/20001276-moving-to-the-new-chatgpt-desktop-app)里有 Chat、Work 和 Codex。普通 Chat、Work 和云端任务的附件上传路径尚未验证。只看到应用名，无法判断图片是否经过补丁。
 
 ```text
-请帮我减少发图时的上传量。只执行符合我使用场景的一项。
-如果你正在我的 Mac 上以 Codex CLI 运行，且我没指定其他目标，直接执行安装步骤。
-如果仍不清楚我想优化哪个应用，先问我在哪里发图、用什么设备。
+请在我的 Mac 上安装 Pixel Boomerang，减少 Codex 发送的图片数据。
+先确认目标是 ChatGPT 桌面客户端里的 Codex 本机项目，还是终端里的 Codex CLI。
+入口已明确就直接继续。如果我只说了 ChatGPT，先问我用的是 Chat、Work 还是 Codex。
+普通 Chat、Work 和云端任务尚未验证。若我用的是这些入口，请说明限制，跳过安装。
 
-【在 ChatGPT 聊天框发图】
-请教我用设备自带的工具在上传前缩小图片，保留原图。无需先把原图发给你。
-文字截图优先裁掉无关区域，保留必要上下文和清晰小字，保存为 PNG。照片可用 JPEG。
-教我比较文件大小和清晰度。副本更小且细节清楚时才用它。
-收到图片后按顺序编号。看不清时，告诉我哪张图的哪个区域需要放大，只让我补那一块。
-到此结束，跳过下面的安装步骤。
-
-【在终端使用 Codex CLI】
-请帮我安装 Pixel Boomerang，并开启 Codex 升级后自动重建。
-能操作我的 Mac 终端就直接执行。否则每次给我一组可复制的命令，等我贴回脱敏结果再继续。
-不要在云端沙箱里代装，不要让我提供密钥或登录凭据。
-先确认是 Apple Silicon Mac，已通过 npm 全局安装 @openai/codex。全新构建至少需要 9 GiB 可用空间。
+能操作我的 Mac 终端就直接执行。否则分步给我命令，等我提供脱敏输出。不要在云端代装或索要凭据。
+确认是 Apple Silicon Mac，全新构建至少需要 9 GiB 可用空间。
 从 https://github.com/tidego/pixel-boomerang.git 克隆到 ~/.local/share/pixel-boomerang。
 目录已存在时先核对来源，保留本地改动。仅在 main 分支干净时用 git pull --ff-only 更新。
-进入仓库，按 README 检查构建脚本和依赖，用现有包管理器补齐依赖。勿用 sudo，保留原 codex 命令和配置。
-若 ./boomerang status 明确提示旧编码器，请按 README 先备份并移走对应的旧程序目录。
-执行以下命令并等待完成。
+进入仓库，按 README 检查构建脚本并补齐依赖。勿用 sudo，保留原 codex 命令、账号和配置。
+复用已有的 npm 版 @openai/codex。只用桌面端且没有全局安装时，按 README 的独立目录方案准备运行时。
+若 ./boomerang status 明确提示旧编码器，按 README 先备份并移走对应的旧程序目录。
+执行以下命令，开启 npm 版 Codex 升级后自动重建，等待完成。
 ./boomerang build && ./boomerang auto on && ./boomerang status
 确认状态包含 Ready for ./boomerang run、Image mode: stable WebP 和 Automatic builds: on。
-用 ./boomerang run --version 核对版本。只根据本机实际输出判断是否成功，未就绪时请说明原因。
-完成后给我可直接复制的启动、恢复会话和切回官方版的命令。
+用 ./boomerang run --version 核对版本。任何一步失败就说明原因，别声称已启用。
+
+如果我用终端，给我启动、恢复会话和切回官方版的命令。
+如果我用桌面端的 Codex 本机项目，继续执行 ./boomerang desktop check && ./boomerang desktop verify。
+报告内置版和补丁版的版本及测试结果。保留原应用包，不改全局环境，不强退客户端。
+告诉我先保存工作并完全退出 ChatGPT，再从仓库运行 ./boomerang desktop run。
+退出后从原图标打开即可恢复原启动方式。请分开报告本地服务测试和实际聊天窗口的验证情况。
 ```
 
-下面的自动压缩、按编号取回原图和测试数据都只适用于补丁版 Codex CLI。我们在 **Apple Silicon Mac、npm 全局安装的 Codex CLI 0.179.0** 上做了验证。ChatGPT 聊天框里的图片编号仅用于说明要补哪一张图。[ChatGPT 图片输入说明](https://help.openai.com/en/articles/8400551-chatgpt-image-inputs-faq)
+## 在 ChatGPT 桌面客户端里试用
+
+**实验功能，限 Apple Silicon Mac。** 客户端应位于 `/Applications/ChatGPT.app`。已有 npm 版 Codex 时，先完成上面的安装或下方的[手动安装](#手动安装)。
+
+**只装了 ChatGPT 的用户**可以把构建所需的 Codex 安装到独立目录。准备好[构建依赖](#手动安装)并克隆仓库后，在仓库目录执行以下命令。`--prefix` 将 npm 安装限制在项目内，保留系统原有的命令。若这个目录已经存在，核对来源和版本后跳过第一条命令。
+
+```sh
+npm install --global --prefix "$PWD/.state/desktop-npm" --ignore-scripts --no-audit --no-fund @openai/codex@0.179.0
+export BOOMERANG_NPM_ROOT="$PWD/.state/desktop-npm/lib/node_modules"
+./boomerang build && ./boomerang status
+```
+
+`export` 只在当前终端生效。以后打开新终端，`desktop` 命令会自动查找这个目录。独立安装的 npm 包需要自行更新，更新后重新执行上面的后两条命令。
+
+**检查本地服务。** 在仓库目录执行下面两条命令，ChatGPT 可以保持打开。
+
+```sh
+./boomerang desktop check
+./boomerang desktop verify
+```
+
+`check` 检查应用签名、补丁文件和两个本地服务的启动配置。`verify` 用临时目录、合成图片和本机模拟服务测试发图。安装测试依赖需要联网。两条命令都不会打开聊天窗口或发送你的聊天内容。
+
+确认检查通过后，保存工作，按 ⌘Q 完全退出 ChatGPT。在终端执行下面的命令，再进入 **Codex** 打开本机项目。
+
+```sh
+~/.local/share/pixel-boomerang/boomerang desktop run
+```
+
+[启动器](src/desktop.py) 仅为这次启动设置 `CODEX_CLI_PATH` 和图片压缩参数。它保留原应用包、签名和全局环境，发现 ChatGPT 已在运行时不会强退。看到 `patched Codex child` 表示客户端启动了补丁进程。单条消息是否经过它，还取决于所选任务和附件的发送方式。文件 ID 和外部链接会原样通过。
+
+**恢复原版**时，按 ⌘Q 退出，再从原图标打开。应用或 npm 版 Codex 更新后请重新检查。这个启动参数尚无稳定兼容承诺，已有用户报告[自定义版本影响浏览器和电脑操作](https://github.com/openai/codex/issues/34583)。
+
+**本地服务实测**使用 ChatGPT 26.1212.21740 自带的 Codex 0.178.0-alpha.5 和补丁版 0.179.0。[复测脚本](tests/desktop_probe.py) 通过[本地服务接口](https://developers.openai.com/codex/app-server/)连续发送一张本地 PNG、一张内嵌 PNG 和一条纯文字。WebSocket 三次请求分别带了 1、1、0 张图。第一张图片数据从 4,918,238 字节降到 1,226,907 字节，减少 75.05%。HTTP 全量重发时，两张图都和各自首发的内容相同。真实桌面窗口的端到端上传效果尚未验证。
 
 ## 同一轮任务里连续看图
 
@@ -104,7 +136,7 @@
 
 ## 手动安装
 
-准备好 Xcode 命令行工具、Git、CMake、Node.js、npm、Python 3.14、[uv](https://docs.astral.sh/uv/) 和通过 npm 全局安装的 `@openai/codex`。构建器支持 Apple Silicon Mac。桌面应用、编辑器插件和远端守护进程未验证。
+准备好 Xcode 命令行工具、Git、CMake、Node.js、npm、Python 3.14 和 [uv](https://docs.astral.sh/uv/)。下方命令默认已通过 npm 全局安装 `@openai/codex`。只用桌面端时，可以选择上面的独立目录方案。构建器支持 Apple Silicon Mac。桌面端已经测试本地服务接口。编辑器插件和远端守护进程未验证。
 
 首次构建需要联网下载源码、Rust 工具链、libwebp 和其他依赖，并在本机编译和测试。请预留至少 9 GiB 空间和数十分钟。升级 Codex 后重建也要满足空间要求。
 
@@ -137,7 +169,7 @@ cd "$HOME/.local/share/pixel-boomerang" &&
 
 ## Codex 升级后
 
-手动安装默认关闭自动重建。开头提示词中的 Codex CLI 安装步骤会开启它。以下命令均在 Pixel Boomerang 仓库目录中执行。
+手动安装默认关闭自动重建。开头的安装提示词会开启 npm 版 Codex 的自动重建。桌面应用自身的更新不会触发重建。以下命令均在 Pixel Boomerang 仓库目录中执行。
 
 ```sh
 ./boomerang auto on
